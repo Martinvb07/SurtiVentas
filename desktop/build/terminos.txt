@@ -1,0 +1,60 @@
+﻿TÉRMINOS Y CONDICIONES DE USO Y LICENCIA DE SURTIVENTAS
+Versión 1.0 — Diciembre de 2026
+
+Lea atentamente estos términos antes de instalar SurtiVentas. Al hacer clic en "Acepto" e instalar el programa, usted (la empresa o persona que lo instala, en adelante "el Cliente") acepta quedar vinculado por ellos. Si no está de acuerdo, haga clic en "Cancelar" y no instale el programa.
+
+1. OBJETO
+SurtiVentas es un sistema de gestión (ERP) para distribuidoras mayoristas que permite administrar compras, inventario, pedidos, alistamiento, rutas, entregas, facturación interna, cartera, comisiones y reportes. Este instalador contiene la aplicación de escritorio para Windows, que se conecta al servidor central de SurtiVentas (surtiventas.co).
+
+2. LICENCIA DE USO
+2.1. El titular de SurtiVentas (en adelante "el Proveedor") otorga al Cliente una licencia de uso no exclusiva, intransferible y revocable, limitada al tiempo en que el Cliente tenga vigente su servicio o suscripción.
+2.2. El Cliente puede instalar la aplicación en los equipos de su empresa que necesite, para uso exclusivo de su personal autorizado.
+2.3. El Cliente no puede: (a) vender, alquilar, sublicenciar ni distribuir el programa a terceros; (b) descompilar, desensamblar o aplicar ingeniería inversa, salvo en lo que la ley lo permita expresamente; (c) eliminar avisos de propiedad o marcas; (d) usar el programa para fines ilícitos.
+
+3. PROPIEDAD INTELECTUAL
+El programa, su código, diseño, marca "SurtiVentas", logotipos y documentación son propiedad del Proveedor y están protegidos por las normas de derechos de autor y propiedad industrial de Colombia (Ley 23 de 1982, Decisión Andina 351 de 1993 y demás normas aplicables). La licencia no transfiere ningún derecho de propiedad al Cliente.
+
+4. CUENTAS DE USUARIO Y SEGURIDAD
+4.1. El acceso se realiza con usuario y contraseña asignados por el administrador de la empresa del Cliente.
+4.2. El Cliente es responsable de mantener la confidencialidad de las contraseñas, de asignar los roles adecuados (administrador, vendedor, bodeguero, conductor, facturador, comprador) y de todas las acciones realizadas con las cuentas de su empresa.
+4.3. El Cliente debe informar de inmediato al Proveedor cualquier uso no autorizado o incidente de seguridad.
+
+5. DATOS DEL CLIENTE
+5.1. La información que el Cliente registra (productos, clientes, pedidos, facturas, pagos, etc.) es de su propiedad.
+5.2. El Proveedor almacena y procesa esos datos en el servidor central únicamente para prestar el servicio, realizar respaldos, dar soporte y mejorar el funcionamiento del sistema.
+5.3. Al terminar la relación, el Cliente puede solicitar una exportación de su información dentro de los treinta (30) días siguientes; después de ese plazo el Proveedor podrá eliminarla de forma segura.
+
+6. TRATAMIENTO DE DATOS PERSONALES (HABEAS DATA)
+6.1. En cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015), el Cliente actúa como Responsable del tratamiento de los datos personales de sus empleados, clientes y proveedores que registre en SurtiVentas, y el Proveedor actúa como Encargado del tratamiento.
+6.2. El Cliente declara que cuenta con la autorización de los titulares para registrar y tratar sus datos personales en el sistema, incluida la ubicación geográfica de vendedores y conductores cuando use las funciones de rutas y entregas.
+6.3. El Proveedor tratará los datos solo según las instrucciones del Cliente y para la prestación del servicio, aplicará medidas de seguridad razonables (cifrado de contraseñas, conexiones seguras, control de acceso por roles y auditoría) y no los venderá ni cederá a terceros.
+6.4. Los titulares pueden ejercer sus derechos de conocer, actualizar, rectificar y suprimir sus datos a través del Cliente o escribiendo al canal de soporte indicado en el numeral 13.
+
+7. FUNCIONAMIENTO SIN CONEXIÓN
+La aplicación permite tomar pedidos cuando no hay conexión a internet; esos pedidos se guardan en el equipo y se envían automáticamente al servidor cuando se recupera la conexión. Algunas operaciones, como facturar, descontar inventario o consultar información actualizada, requieren conexión. El Cliente entiende que los datos guardados localmente pueden perderse si el equipo se daña, se formatea o se borran sus datos antes de sincronizar.
+
+8. ACTUALIZACIONES
+El Proveedor puede publicar actualizaciones para corregir errores, mejorar la seguridad o agregar funciones. La aplicación puede descargarlas e instalarlas automáticamente. Mantener la versión actualizada es necesario para recibir soporte.
+
+9. DISPONIBILIDAD Y SOPORTE
+9.1. El Proveedor hará esfuerzos razonables para que el servicio esté disponible de forma continua, pero no garantiza que funcione sin interrupciones ni errores. Podrán existir pausas por mantenimiento, fallas de internet, de energía o de proveedores de infraestructura.
+9.2. El soporte técnico se prestará por los canales y en los horarios acordados con el Cliente.
+
+10. LIMITACIÓN DE RESPONSABILIDAD
+10.1. SurtiVentas es una herramienta de apoyo a la gestión. Las decisiones comerciales, contables, tributarias y legales son responsabilidad del Cliente.
+10.2. Las facturas que genera SurtiVentas son documentos internos de control. SurtiVentas no reemplaza la facturación electrónica ante la DIAN, salvo que se contrate e implemente expresamente esa integración.
+10.3. En la máxima medida permitida por la ley, el Proveedor no será responsable por lucro cesante, pérdida de ventas, daños indirectos o pérdida de datos causados por uso indebido, fallas de los equipos o de la conexión del Cliente, o hechos de fuerza mayor. En todo caso, la responsabilidad total del Proveedor no superará el valor pagado por el Cliente durante los tres (3) meses anteriores al hecho que la origine.
+
+11. TERMINACIÓN
+El Proveedor podrá suspender o terminar la licencia si el Cliente incumple estos términos o no paga el servicio acordado. El Cliente puede dejar de usar el programa en cualquier momento y desinstalarlo desde "Configuración > Aplicaciones" de Windows.
+
+12. MODIFICACIONES
+El Proveedor puede actualizar estos términos. Los cambios importantes se informarán con anticipación razonable; el uso continuado del programa después de esa fecha implica su aceptación.
+
+13. CONTACTO
+Para soporte, solicitudes sobre datos personales o cualquier inquietud: soporte@surtiventas.co — https://surtiventas.co
+
+14. LEY APLICABLE Y JURISDICCIÓN
+Estos términos se rigen por las leyes de la República de Colombia. Cualquier controversia se intentará resolver primero de manera directa entre las partes; de no lograrse, se someterá a los jueces competentes de Colombia.
+
+Al hacer clic en "Acepto", el Cliente declara haber leído y aceptado estos Términos y Condiciones.

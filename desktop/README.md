@@ -6,9 +6,14 @@ conectado al servidor central de la empresa.
 ## Cómo funciona
 
 - El instalador trae la app web (Angular) adentro; no hay que abrir el navegador.
-- Al abrirla la primera vez pide la **dirección del servidor** (la misma que se usa
-  en el navegador, p. ej. `https://erp.miempresa.com` o `192.168.1.10`).
-  Se cambia luego en **Archivo › Configurar servidor**.
+- Viene conectada a **`https://surtiventas.co`** (se define en `package.json` →
+  `surtiventas.defaultServerUrl`). Para probar contra otro servidor (p. ej. uno en la red
+  local) se cambia en **Archivo › Configurar servidor**.
+- El asistente de instalación (en español) muestra bienvenida, **Términos y condiciones**
+  (`build/terminos.txt`), carpeta de instalación y al final ofrece abrir la app y la
+  **guía de uso** (`docs/guia.html`). Ambas también están en el menú **Ayuda**.
+- **Se actualiza sola**: al abrirse revisa los Releases de GitHub; si hay una versión
+  nueva la descarga y pregunta si reiniciar.
 - Internamente levanta un servidor local en `127.0.0.1:47820` que sirve la app y
   reenvía `/api` y `/ws` al servidor central, así la app funciona igual que en la web.
 - **Sin internet:** si el servidor no responde, la app lo ve como "sin conexión" y

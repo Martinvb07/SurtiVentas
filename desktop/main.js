@@ -7,11 +7,15 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const { startLocalServer } = require('./local-server');
+const { setupAutoUpdates } = require('./updater');
 const { loadConfig, saveConfig, normalizeServerUrl } = require('./config');
 
 // Fixed port: browser storage (session, offline order queue in IndexedDB) is
 // tied to the origin, so it must be the same on every launch.
 const LOCAL_PORT = 47820;
+// Central server the app connects to out of the box (Archivo > Configurar
+// servidor overrides it, e.g. to test against a server on the local network).
+const DEFAULT_SERVER_URL = require('./package.json').surtiventas.defaultServerUrl;
 
 let mainWindow = null;
 let setupWindow = null;
@@ -41,7 +45,7 @@ async function start() {
   try {
     await startLocalServer({
       webRoot: webRoot(),
-      getServerUrl: () => config.serverUrl || null,
+      getServerUrl: () => serverUrl(),
       port: LOCAL_PORT,
     });
   } catch (err) {
@@ -53,8 +57,43 @@ async function start() {
     return;
   }
 
-  if (config.serverUrl) openMainWindow();
+  if (serverUrl()) openMainWindow();
   else openSetupWindow();
+  setupAutoUpdates(() => mainWindow);
+}
+
+function serverUrl() {
+  return config.serverUrl || DEFAULT_SERVER_URL || null;
+}
+
+function docsPath(file) {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'docs', file)
+    : path.join(__dirname, 'docs', file);
+}
+
+function openDoc(file, title) {
+  const win = new BrowserWindow({
+    width: 900,
+    height: 760,
+    title,
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    parent: mainWindow || undefined,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  win.setMenu(null);
+  win.loadFile(docsPath(file));
+}
+
+function showAbout() {
+  dialog.showMessageBox(mainWindow || undefined, {
+    type: 'info',
+    title: 'Acerca de SurtiVentas',
+    message: `SurtiVentas ${app.getVersion()}`,
+    detail: `ERP de distribución mayorista.\n\nServidor: ${serverUrl() || 'sin configurar'}\n\n`
+      + 'Soporte: soporte@surtiventas.co\nhttps://surtiventas.co',
+    buttons: ['Cerrar'],
+  });
 }
 
 function openMainWindow() {
@@ -104,11 +143,11 @@ function openSetupWindow() {
   setupWindow.loadFile(path.join(__dirname, 'setup', 'setup.html'));
   setupWindow.on('closed', () => {
     setupWindow = null;
-    if (!mainWindow && !config.serverUrl) app.quit();
+    if (!mainWindow && !serverUrl()) app.quit();
   });
 }
 
-ipcMain.handle('setup:get', () => ({ serverUrl: config.serverUrl || '' }));
+ipcMain.handle('setup:get', () => ({ serverUrl: serverUrl() || '' }));
 
 ipcMain.handle('setup:test', async (_e, input) => {
   const serverUrl = normalizeServerUrl(input);
@@ -131,7 +170,7 @@ ipcMain.handle('setup:test', async (_e, input) => {
 ipcMain.handle('setup:save', (_e, input) => {
   const serverUrl = normalizeServerUrl(input);
   if (!serverUrl) return { ok: false, message: 'Dirección no válida' };
-  const changed = config.serverUrl && config.serverUrl !== serverUrl;
+  const changed = serverUrl !== (config.serverUrl || DEFAULT_SERVER_URL);
   config = { ...config, serverUrl };
   saveConfig(app.getPath('userData'), config);
   if (setupWindow) setupWindow.close();
@@ -163,6 +202,15 @@ function buildMenu() {
         { type: 'separator' },
         { role: 'togglefullscreen', label: 'Pantalla completa' },
         { role: 'toggleDevTools', label: 'Herramientas de desarrollo' },
+      ],
+    },
+    {
+      label: 'Ayuda',
+      submenu: [
+        { label: 'Guía de uso', click: () => openDoc('guia.html', 'Guía de SurtiVentas') },
+        { label: 'Términos y condiciones', click: () => openDoc('terminos.html', 'Términos y condiciones') },
+        { type: 'separator' },
+        { label: 'Acerca de SurtiVentas', click: showAbout },
       ],
     },
   ];

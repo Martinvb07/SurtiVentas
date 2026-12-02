@@ -2,7 +2,7 @@
   "name": "surtiventas-desktop",
   "productName": "SurtiVentas",
   "version": "1.0.0",
-  "description": "SurtiVentas - aplicacion de escritorio",
+  "description": "SurtiVentas - ERP de distribución mayorista",
   "author": "SurtiVentas",
   "private": true,
   "main": "main.js",
@@ -13,7 +13,8 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "http-proxy": "1.18.1"
+    "http-proxy": "1.18.1",
+    "electron-updater": "6.3.9"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -30,22 +31,70 @@
       "main.js",
       "local-server.js",
       "config.js",
+      "updater.js",
       "setup/**",
       "package.json"
     ],
     "extraResources": [
-      { "from": "app", "to": "app" }
+      {
+        "from": "app",
+        "to": "app"
+      },
+      {
+        "from": "docs",
+        "to": "docs"
+      }
     ],
     "win": {
-      "target": "nsis",
-      "icon": "build/icon.png"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "legalTrademarks": "SurtiVentas"
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": true,
+      "allowElevation": true,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
+      "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "SurtiVentas"
-    }
+      "shortcutName": "SurtiVentas",
+      "menuCategory": false,
+      "license": "build/terminos.txt",
+      "include": "build/installer.nsh",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "language": "3082",
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "multiLanguageInstaller": false,
+      "unicode": true,
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "uninstallDisplayName": "SurtiVentas"
+    },
+    "copyright": "Copyright © 2026 SurtiVentas",
+    "artifactName": "SurtiVentas-Setup-${version}.${ext}",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Martinvb07",
+        "repo": "SurtiVentas"
+      }
+    ]
+  },
+  "surtiventas": {
+    "defaultServerUrl": "https://surtiventas.co"
   }
 }

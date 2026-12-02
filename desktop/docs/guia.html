@@ -1,0 +1,86 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guía de SurtiVentas</title><style>
+:root{--p:#1B4A7A;--p2:#001c38;--a:#E89B2E;--bg:#f6f7f9;--card:#fff;--tx:#1d2433;--mu:#5b6477;--bd:#e3e6ec}
+@media (prefers-color-scheme:dark){:root{--bg:#11161f;--card:#1a2130;--tx:#e6e9ef;--mu:#a4acbd;--bd:#2a3344}}
+*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.55}
+header{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;padding:28px 32px}
+header h1{margin:0;font-size:24px}header p{margin:4px 0 0;color:#d3e4ff}
+main{max-width:860px;margin:0 auto;padding:24px 20px 48px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px 24px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:18px;color:var(--a)}h3{font-size:15px;margin:14px 0 4px}
+ol,ul{padding-left:22px;margin:6px 0}li{margin:4px 0}
+code,kbd{background:rgba(127,127,127,.15);padding:1px 6px;border-radius:5px;font-family:Consolas,monospace;font-size:.92em}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--bd);padding:7px 6px;text-align:left;vertical-align:top}
+.tip{border-left:4px solid var(--a);padding:8px 12px;background:rgba(232,155,46,.1);border-radius:6px;margin:10px 0}
+footer{text-align:center;color:var(--mu);font-size:13px}
+a{color:#3b82c4}
+</style></head><body>
+<header><h1>Guía de instalación y uso</h1><p>SurtiVentas para Windows</p></header><main>
+
+<section><h2>1. Instalación</h2>
+<ol>
+<li>Ejecute <code>SurtiVentas-Setup.exe</code>.</li>
+<li>Si Windows muestra <b>"Windows protegió su PC"</b>, haga clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>. Es normal en programas nuevos.</li>
+<li>Lea y acepte los <b>Términos y condiciones</b>.</li>
+<li>Elija la carpeta de instalación (puede dejar la que viene) y haga clic en <b>Instalar</b>.</li>
+<li>Al terminar, SurtiVentas se abre solo. También queda un acceso directo en el <b>Escritorio</b> y en el menú <b>Inicio</b>.</li>
+</ol>
+<div class="tip">Requisitos: Windows 10 u 11 de 64 bits, 4 GB de RAM y conexión a internet para iniciar sesión por primera vez.</div>
+</section>
+
+<section><h2>2. Primer inicio</h2>
+<ol>
+<li>Abra SurtiVentas desde el acceso directo.</li>
+<li>Ingrese con el <b>correo y contraseña</b> que le entregó el administrador de su empresa.</li>
+<li>Verá el menú de la izquierda con las opciones de su rol.</li>
+</ol>
+<p>La aplicación ya viene conectada al servidor <code>surtiventas.co</code>. Solo si su empresa usa otro servidor, cámbielo en <b>Archivo › Configurar servidor</b>.</p>
+</section>
+
+<section><h2>3. ¿Qué puede hacer cada rol?</h2>
+<table>
+<tr><th>Rol</th><th>Qué hace en SurtiVentas</th></tr>
+<tr><td>Administrador</td><td>Usuarios, productos, precios, proveedores, órdenes de compra, metas, comisiones y reportes.</td></tr>
+<tr><td>Vendedor</td><td>Toma pedidos de las tiendas, consulta stock, clientes y sus comisiones.</td></tr>
+<tr><td>Facturador</td><td>Factura los pedidos (aquí se descuenta el inventario), registra abonos y pagos, gestiona cartera.</td></tr>
+<tr><td>Bodeguero</td><td>Alista pedidos facturados y recibe la mercancía de proveedores.</td></tr>
+<tr><td>Conductor</td><td>Ve sus entregas asignadas, marca entregado o reporta novedades.</td></tr>
+<tr><td>Comprador (tienda)</td><td>Portal propio: historial de pedidos, facturas y estado de cuenta.</td></tr>
+</table>
+</section>
+
+<section><h2>4. Si se cae el internet</h2>
+<ul>
+<li>Puede seguir <b>tomando pedidos</b>: quedan guardados en el PC y en la parte superior verá que hay pedidos pendientes por enviar.</li>
+<li>Cuando vuelva la conexión, se envían <b>solos</b>. No cierre sesión mientras haya pedidos pendientes.</li>
+<li><b>Facturar</b> y ver el inventario actualizado necesitan conexión, porque es lo que descuenta el stock real y evita vender dos veces el mismo producto.</li>
+</ul>
+</section>
+
+<section><h2>5. Actualizaciones</h2>
+<p>SurtiVentas revisa si hay una versión nueva al abrirse. Si la hay, la descarga en segundo plano y le pregunta si desea reiniciar para instalarla. No necesita volver a descargar el instalador.</p>
+</section>
+
+<section><h2>6. Atajos útiles</h2>
+<table>
+<tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd></td><td>Recargar la pantalla</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>Ctrl</kbd> + <kbd>-</kbd></td><td>Agrandar / achicar la letra</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>0</kbd></td><td>Tamaño normal</td></tr>
+<tr><td><kbd>F11</kbd></td><td>Pantalla completa</td></tr>
+</table>
+</section>
+
+<section><h2>7. Problemas frecuentes</h2>
+<h3>"No se puede conectar" al iniciar sesión</h3>
+<p>Revise que el PC tenga internet. Si el problema sigue, verifique en <b>Archivo › Configurar servidor</b> que la dirección sea <code>https://surtiventas.co</code> y use <b>Probar conexión</b>.</p>
+<h3>Olvidé mi contraseña</h3>
+<p>Pídale al administrador de su empresa que la restablezca desde <b>Usuarios</b>.</p>
+<h3>Desinstalar</h3>
+<p>Windows › <b>Configuración › Aplicaciones</b> › SurtiVentas › <b>Desinstalar</b>.</p>
+</section>
+
+<section><h2>8. Soporte</h2>
+<p>Escríbanos a <b>soporte@surtiventas.co</b> o visite <b>surtiventas.co</b>.</p>
+</section>
+<footer>SurtiVentas · ERP de distribución mayorista</footer>
+</main></body></html>
