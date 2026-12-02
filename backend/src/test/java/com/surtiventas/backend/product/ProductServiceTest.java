@@ -16,6 +16,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,6 +57,8 @@ class ProductServiceTest {
         Product product = sampleProduct(20);
         when(productRepository.findWithAssociationsById(10L)).thenReturn(Optional.of(product));
         when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(productRepository.applyStockDelta(10L, 5)).thenReturn(1);
+        when(productRepository.findStockById(10L)).thenReturn(25);
 
         Product result = productService.adjustStock(10L, 5, "Entrada de mercancia", actingUser);
 
@@ -65,8 +69,25 @@ class ProductServiceTest {
     void adjustStockRejectsResultingNegativeStock() {
         Product product = sampleProduct(3);
         when(productRepository.findWithAssociationsById(10L)).thenReturn(Optional.of(product));
+        when(productRepository.applyStockDelta(10L, -5)).thenReturn(0);
+        when(productRepository.findStockById(10L)).thenReturn(3);
 
         assertThatThrownBy(() -> productService.adjustStock(10L, -5, "Ajuste", actingUser))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("disponible 3");
+        verify(stockMovementRepository, never()).save(any());
+    }
+
+    @Test
+    void adjustStockUsesDatabaseValueNotStaleEntity() {
+        // Another biller already sold units since this entity was loaded: the
+        // in-memory stock (10) is stale, the database has 1 left.
+        Product product = sampleProduct(10);
+        when(productRepository.findWithAssociationsById(10L)).thenReturn(Optional.of(product));
+        when(productRepository.applyStockDelta(10L, -2)).thenReturn(0);
+        when(productRepository.findStockById(10L)).thenReturn(1);
+
+        assertThatThrownBy(() -> productService.adjustStock(10L, -2, "Venta", actingUser))
                 .isInstanceOf(ApiException.class);
     }
 

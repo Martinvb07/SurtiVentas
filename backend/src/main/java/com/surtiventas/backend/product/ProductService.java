@@ -84,11 +84,19 @@ public class ProductService {
     @Transactional
     public Product adjustStock(Long productId, Integer quantityDelta, String reason, CustomUserDetails actingUser) {
         Product product = findById(productId);
-        int newStock = product.getStock() + quantityDelta;
-        if (newStock < 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "Stock adjustment would result in negative stock");
+        // Atomic check-and-update in the database instead of read-modify-write in
+        // memory: with several backend instances and several billers, two
+        // invoices for the last unit could otherwise both pass the check.
+        int updated = productRepository.applyStockDelta(productId, quantityDelta);
+        if (updated == 0) {
+            Integer available = productRepository.findStockById(productId);
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "No hay stock suficiente de " + product.getName()
+                            + " (disponible " + available + ", requerido " + Math.abs(quantityDelta) + ")");
         }
-        product.setStock(newStock);
+        // Sync the managed entity with the committed value so the response (and
+        // any later flush in this transaction) carries the real stock.
+        product.setStock(productRepository.findStockById(productId));
         productRepository.save(product);
 
         StockMovement movement = StockMovement.builder()
