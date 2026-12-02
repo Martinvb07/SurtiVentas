@@ -1,7 +1,7 @@
 {
   "name": "surtiventas-desktop",
   "productName": "SurtiVentas",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "SurtiVentas - ERP de distribución mayorista",
   "author": "SurtiVentas",
   "private": true,

@@ -49,6 +49,18 @@ function startLocalServer({ webRoot, getServerUrl, port, host = '127.0.0.1' }) {
   const root = path.resolve(webRoot);
   const proxy = httpProxy.createProxyServer({ changeOrigin: true, ws: true, xfwd: true });
 
+  // The app runs on http://127.0.0.1:<port>, an origin the backend's CORS
+  // allow-list (and the STOMP endpoint's origin check) knows nothing about.
+  // Requests are same-origin from the app's point of view, so present them
+  // to the central server as coming from its own origin.
+  const rewriteOrigin = (proxyReq) => {
+    const target = getServerUrl();
+    if (target && proxyReq.getHeader('origin')) proxyReq.setHeader('origin', target);
+    proxyReq.removeHeader('referer');
+  };
+  proxy.on('proxyReq', rewriteOrigin);
+  proxy.on('proxyReqWs', rewriteOrigin);
+
   proxy.on('error', (_err, _req, resOrSocket) => {
     // Drop the connection so the app sees "no connection" (status 0).
     if (resOrSocket && typeof resOrSocket.destroy === 'function') resOrSocket.destroy();

@@ -21,7 +21,7 @@ before(async () => {
   // Fake central server: echoes the path it received.
   backend = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ path: req.url, method: req.method }));
+    res.end(JSON.stringify({ path: req.url, method: req.method, origin: req.headers.origin }));
   });
   await new Promise((r) => backend.listen(0, '127.0.0.1', r));
   serverUrl = `http://127.0.0.1:${backend.address().port}`;
@@ -61,7 +61,18 @@ test('does not serve files outside the web root', async () => {
 
 test('forwards /api to the central server', async () => {
   const res = await fetch(`${LOCAL}${port()}/api/products?page=0`, { method: 'POST', body: '{}' });
-  assert.deepEqual(await res.json(), { path: '/api/products?page=0', method: 'POST' });
+  const body = await res.json();
+  assert.equal(body.path, '/api/products?page=0');
+  assert.equal(body.method, 'POST');
+});
+
+test('presents proxied requests with the central server origin (CORS)', async () => {
+  const res = await fetch(`${LOCAL}${port()}/api/auth/login`, {
+    method: 'POST',
+    headers: { Origin: `${LOCAL}${port()}`, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  assert.equal((await res.json()).origin, serverUrl);
 });
 
 test('unreachable server surfaces as a network error (status 0 in the app)', async () => {
