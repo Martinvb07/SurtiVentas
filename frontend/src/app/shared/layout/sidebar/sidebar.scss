@@ -43,13 +43,8 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: var(--sv-amber);
-  color: var(--sv-amber-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 15px;
+  display: block;
+  object-fit: contain;
   flex: none;
   transition: transform 0.2s ease;
 
