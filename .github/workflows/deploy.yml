@@ -1,0 +1,257 @@
+name: CI, escritorio y Deploy a VPS
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  # En un pull request solo corre la verificación; el deploy exige main.
+  pull_request:
+  workflow_dispatch:
+
+# Nunca dos deploys simultáneos sobre el mismo servidor.
+concurrency:
+  group: surtiventas-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    name: Backend · build y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Java 21 + caché de Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Stock, facturación, comisiones y máquina de estados del pedido:
+      # si una prueba falla, no se despliega.
+      - name: Build y pruebas
+        run: ./mvnw -B clean verify
+
+  frontend:
+    name: Frontend · pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Node 22 + caché de npm
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Dependencias
+        run: npm ci
+
+      - name: Pruebas
+        run: npm test -- --watch=false --browsers=ChromeHeadless
+
+      - name: Build de producción
+        run: npm run build -- --configuration production
+
+      # El mismo build web es el que va dentro del .exe de escritorio.
+      - name: Guardar build web
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-web
+          path: frontend/dist/frontend/browser
+          retention-days: 7
+
+  escritorio:
+    name: Escritorio · instalador .exe
+    needs: frontend
+    # En un PR no se arma el instalador (tarda y no se descarga).
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Node 22 + caché de npm
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Traer build web
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-web
+          path: frontend/dist/frontend/browser
+
+      - name: Dependencias
+        run: npm ci
+
+      - name: Pruebas
+        run: npm test
+
+      # Con un tag vX.Y.Z la versión del instalador sale del tag.
+      - name: Versión desde el tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+
+      - name: Construir instalador
+        run: npm run dist:win
+
+      - name: Guardar instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: SurtiVentas-instalador-windows
+          path: desktop/dist/*.exe
+          retention-days: 30
+
+      # Un tag vX.Y.Z publica el .exe como Release descargable.
+      - name: Publicar Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: desktop/dist/*.exe
+          generate_release_notes: true
+
+  desplegar:
+    name: Desplegar en VPS
+    needs: [backend, frontend]
+    # Se activa creando la variable DEPLOY_ENABLED=true en Settings → Variables
+    # (así no falla mientras el VPS no esté listo).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: produccion
+    steps:
+      - name: Preparar clave SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          # Huella fija del servidor (opcional pero recomendada): la línea de
+          # `ssh-keyscan -H <host>` guardada como secreto. Con ella nadie puede
+          # hacerse pasar por el VPS en medio del camino.
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            exit 0
+          fi
+          echo "::warning::Falta el secreto VPS_KNOWN_HOSTS: se confía en la huella que responda el servidor."
+          # ssh-keyscan falla de forma intermitente desde los runners: hasta 5 intentos.
+          exito=""
+          for intento in 1 2 3 4 5; do
+            if ssh-keyscan -T 10 -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null; then
+              exito=1
+              break
+            fi
+            echo "ssh-keyscan intento $intento fallido; reintentando en 5s..."
+            sleep 5
+          done
+          if [ -z "$exito" ]; then
+            echo "ssh-keyscan falló tras 5 intentos"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # El código se copia desde GitHub al VPS por SSH: el VPS no necesita
+      # acceso al repo (solo se usan los secretos VPS_*).
+      - name: Copiar código al VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PATH: ${{ secrets.VPS_PATH }}
+        run: |
+          set -euo pipefail
+          SSH="ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes"
+          # Respaldo de la versión actual para poder revertir.
+          $SSH "$VPS_USER@$VPS_HOST" "mkdir -p '$VPS_PATH/app' && rm -rf '$VPS_PATH/.anterior' && \
+            rsync -a '$VPS_PATH/app/' '$VPS_PATH/.anterior/'"
+          # El .env (claves de MySQL, JWT, RabbitMQ) vive solo en el VPS, en
+          # $VPS_PATH/.env, y no se toca.
+          rsync -az --delete \
+            --exclude '.git' --exclude '.github' --exclude '.env' \
+            --exclude 'node_modules' --exclude 'dist' --exclude 'target' --exclude 'desktop' \
+            -e "$SSH" ./ "$VPS_USER@$VPS_HOST:$VPS_PATH/app/"
+
+      - name: Construir y levantar con Docker Compose
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PATH: ${{ secrets.VPS_PATH }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
+              "$VPS_USER@$VPS_HOST" \
+              "VPS_PATH='$VPS_PATH' GIT_SHA='${{ github.sha }}' bash -s" <<'ENDSSH'
+          set -euo pipefail
+          cd "$VPS_PATH/app"
+          [ -f "$VPS_PATH/.env" ] || { echo "!! Falta $VPS_PATH/.env (copia .env.example y llénalo)"; exit 1; }
+          DC="docker compose -p surtiventas --env-file $VPS_PATH/.env"
+
+          # Construye las imágenes nuevas antes de tocar lo que está corriendo,
+          # y luego reemplaza los contenedores (MySQL y RabbitMQ conservan sus volúmenes).
+          levantar() {
+            $DC build
+            $DC up -d --remove-orphans
+          }
+
+          # Espera hasta ~5 min a que las dos instancias del backend estén
+          # healthy (Flyway migra al arrancar) y nginx responda 200.
+          verificar() {
+            local intentos=0 servicio estado="" codigo listo
+            while true; do
+              listo=1
+              for servicio in backend1 backend2; do
+                estado=$(docker inspect -f '{{.State.Health.Status}}' "$($DC ps -q "$servicio")" 2>/dev/null || echo desconocido)
+                [ "$estado" = "healthy" ] || listo=""
+              done
+              codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1/ || echo 000)
+              [ -n "$listo" ] && [ "$codigo" = "200" ] && return 0
+              intentos=$((intentos + 1))
+              [ "$intentos" -ge 60 ] && { echo "!! backend: $estado · nginx: $codigo"; $DC ps; return 1; }
+              sleep 5
+            done
+          }
+
+          levantar
+
+          if ! verificar; then
+            echo "!! Health check fallido — revirtiendo a la versión anterior"
+            $DC logs --tail 80 backend1 || true
+            rsync -a --delete "$VPS_PATH/.anterior/" "$VPS_PATH/app/"
+            levantar
+            exit 1
+          fi
+
+          docker image prune -f > /dev/null || true
+          echo "$GIT_SHA" > "$VPS_PATH/.version"
+          echo "OK — desplegado ${GIT_SHA:0:7}"
+          ENDSSH
+
+      - name: Limpiar credenciales
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

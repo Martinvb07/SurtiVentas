@@ -99,6 +99,15 @@ Este repositorio contiene la **fundación** del sistema: el esqueleto sobre el q
 
 ---
 
+## 🖥️ App de escritorio y despliegue
+
+- **Instalador para Windows (`.exe`)**: la carpeta [`desktop/`](desktop/README.md) empaqueta la app con Electron. Se instala en cada PC, se conecta al servidor central y sigue tomando pedidos sin internet (se sincronizan al volver la conexión).
+- **CI/CD** (`.github/workflows/deploy.yml`): pruebas de backend y frontend en cada push/PR, instalador `.exe` como artefacto (y como Release con un tag `vX.Y.Z`) y deploy al VPS por SSH con Docker Compose, health check y rollback automático.
+  - Secretos: `VPS_SSH_KEY`, `VPS_HOST`, `VPS_USER`, `VPS_PATH` (y opcional `VPS_KNOWN_HOSTS`).
+  - El deploy se activa con la variable `DEPLOY_ENABLED=true`; el `.env` de producción vive en `$VPS_PATH/.env`.
+
+---
+
 ## 🛠️ Tecnologías utilizadas
 
 ### 🖥️ Frontend

@@ -1,0 +1,51 @@
+{
+  "name": "surtiventas-desktop",
+  "productName": "SurtiVentas",
+  "version": "1.0.0",
+  "description": "SurtiVentas - aplicacion de escritorio",
+  "author": "SurtiVentas",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "copy-web": "node scripts/copy-web.js",
+    "start": "npm run copy-web && electron .",
+    "dist:win": "npm run copy-web && electron-builder --win nsis --publish never",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "http-proxy": "1.18.1"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.surtiventas.desktop",
+    "productName": "SurtiVentas",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "local-server.js",
+      "config.js",
+      "setup/**",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "app", "to": "app" }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SurtiVentas"
+    }
+  }
+}
