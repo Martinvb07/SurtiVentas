@@ -1,5 +1,8 @@
 @use './styles/theme';
 @use './styles/tokens';
+@use './styles/fonts';
+@use './styles/motion';
+@use './styles/components';
 @use './styles/dashboard';
 
 html,
@@ -9,7 +12,7 @@ body {
 
 body {
   margin: 0;
-  font-family: 'Manrope', system-ui, sans-serif;
+  font-family: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
   background-color: var(--sv-bg);
   color: var(--sv-ink);
 }
@@ -33,5 +36,20 @@ a {
 
 ::-webkit-scrollbar-thumb {
   background: var(--sv-border-strong);
-  border-radius: 4px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+
+  &:hover {
+    background-color: #b7c3d1;
+  }
+}
+
+::selection {
+  background: rgba(232, 155, 46, 0.28);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }

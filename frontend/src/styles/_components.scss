@@ -1,0 +1,815 @@
+// SurtiVentas component skin.
+//
+// Angular Material gives behavior and accessibility; this file gives it the
+// SurtiVentas look: navy + amber, rounded "tactile" surfaces, overlay panels
+// that drop in with a spring, tables whose rows cascade in and light up on
+// hover, and icons that fill in when you interact with them.
+//
+// Token overrides (mat.*-overrides) come first; plain CSS handles what the
+// tokens do not reach (animations, layout, pseudo-elements).
+@use '@angular/material' as mat;
+
+$navy: #14304f;
+$primary: #1b4a7a;
+$amber: #e89b2e;
+
+:root {
+  --sv-shadow-sm: 0 1px 2px rgba(20, 48, 79, 0.06), 0 1px 3px rgba(20, 48, 79, 0.08);
+  --sv-shadow-md: 0 6px 18px -6px rgba(20, 48, 79, 0.18), 0 2px 6px -2px rgba(20, 48, 79, 0.08);
+  --sv-shadow-lg: 0 22px 48px -14px rgba(20, 48, 79, 0.38), 0 6px 14px -6px rgba(20, 48, 79, 0.14);
+  --sv-amber-glow: 0 8px 20px -8px rgba(232, 155, 46, 0.7);
+  --sv-focus-ring: 0 0 0 4px rgba(27, 74, 122, 0.12);
+  --sv-hover-tint: #f3f7fb;
+  --sv-amber-tint: rgba(232, 155, 46, 0.14);
+}
+
+html {
+  @include mat.form-field-overrides((
+    outlined-container-shape: 12px,
+    outlined-outline-color: var(--sv-border-strong),
+    outlined-hover-outline-color: #b7c3d1,
+    outlined-focus-outline-color: $primary,
+    outlined-focus-outline-width: 1.5px,
+    outlined-label-text-color: var(--sv-text-secondary),
+    outlined-focus-label-text-color: $primary,
+    outlined-input-text-color: var(--sv-ink),
+  ));
+  @include mat.select-overrides((
+    panel-background-color: var(--sv-surface),
+    enabled-arrow-color: var(--sv-text-secondary),
+    focused-arrow-color: $amber,
+  ));
+  @include mat.datepicker-overrides((
+    calendar-container-shape: 18px,
+    calendar-container-background-color: var(--sv-surface),
+    calendar-date-selected-state-background-color: $primary,
+    calendar-date-selected-state-text-color: #fff,
+    calendar-date-today-outline-color: $amber,
+    calendar-date-today-selected-state-outline-color: $amber,
+    calendar-date-hover-state-background-color: var(--sv-amber-tint),
+    calendar-date-focus-state-background-color: var(--sv-amber-tint),
+    calendar-body-label-text-color: $amber,
+    calendar-header-text-color: var(--sv-text-muted),
+    calendar-header-divider-color: transparent,
+    calendar-navigation-button-icon-color: $primary,
+    calendar-period-button-text-color: var(--sv-ink),
+    calendar-period-button-icon-color: $amber,
+  ));
+  @include mat.table-overrides((
+    background-color: transparent,
+    header-headline-color: var(--sv-text-secondary),
+    row-item-label-text-color: var(--sv-ink),
+    row-item-outline-color: var(--sv-border),
+    header-container-height: 46px,
+    row-item-container-height: 54px,
+    header-headline-weight: 800,
+    header-headline-size: 11px,
+    row-item-label-text-size: 13.5px,
+    row-item-label-text-weight: 500,
+  ));
+  @include mat.dialog-overrides((
+    container-shape: 20px,
+    container-color: var(--sv-surface),
+    subhead-color: var(--sv-ink),
+    subhead-weight: 800,
+    subhead-size: 19px,
+    supporting-text-color: var(--sv-text-secondary),
+  ));
+  @include mat.menu-overrides((
+    container-shape: 14px,
+    container-color: var(--sv-surface),
+    item-label-text-weight: 600,
+    item-label-text-size: 13.5px,
+    item-icon-color: var(--sv-text-secondary),
+  ));
+  @include mat.paginator-overrides((
+    container-background-color: transparent,
+    container-text-color: var(--sv-text-secondary),
+    container-text-weight: 600,
+    container-text-size: 12.5px,
+  ));
+  @include mat.button-overrides((
+    filled-container-shape: 12px,
+    outlined-container-shape: 12px,
+    protected-container-shape: 12px,
+    text-container-shape: 10px,
+    tonal-container-shape: 12px,
+  ));
+  @include mat.tooltip-overrides((
+    container-color: $navy,
+    container-shape: 8px,
+    supporting-text-color: #fff,
+    supporting-text-weight: 600,
+  ));
+  @include mat.snack-bar-overrides((
+    container-color: $navy,
+    container-shape: 12px,
+    supporting-text-color: #fff,
+    button-color: #f3c376,
+  ));
+  @include mat.progress-spinner-overrides((
+    active-indicator-color: $amber,
+  ));
+  @include mat.progress-bar-overrides((
+    active-indicator-color: $amber,
+    track-color: var(--sv-amber-tint),
+  ));
+}
+
+// ============================================================================
+// Icons — outlined at rest, filled when the thing they belong to is engaged.
+// ============================================================================
+.mat-icon.material-symbols-rounded {
+  overflow: visible;
+}
+
+.mat-mdc-button-base:hover .mat-icon,
+.mat-mdc-menu-item:hover .mat-icon,
+.mat-mdc-menu-item.cdk-keyboard-focused .mat-icon,
+.nav-item:hover .mat-icon,
+.nav-item.active .mat-icon,
+.mat-mdc-tab.mdc-tab--active .mat-icon {
+  font-variation-settings: 'FILL' 1;
+}
+
+// ============================================================================
+// Form fields — white "tiles" with a soft focus halo.
+// ============================================================================
+.mat-mdc-form-field {
+  .mdc-text-field--outlined:not(.mdc-text-field--disabled) {
+    background: var(--sv-surface);
+    border-radius: 12px;
+    transition: box-shadow var(--sv-dur) var(--sv-ease-out);
+  }
+
+  &.mat-focused .mdc-text-field--outlined:not(.mdc-text-field--disabled) {
+    box-shadow: var(--sv-focus-ring);
+  }
+
+  &.mat-form-field-invalid .mdc-text-field--outlined {
+    box-shadow: 0 0 0 4px rgba(196, 72, 58, 0.1);
+  }
+
+  .mat-mdc-form-field-icon-prefix > .mat-icon,
+  .mat-mdc-form-field-icon-suffix > .mat-icon {
+    color: var(--sv-text-muted);
+    transition: color var(--sv-dur), transform var(--sv-dur) var(--sv-ease-spring);
+  }
+
+  &.mat-focused .mat-mdc-form-field-icon-prefix > .mat-icon {
+    color: $amber;
+    transform: scale(1.1);
+    font-variation-settings: 'FILL' 1;
+  }
+
+  .mat-mdc-form-field-error {
+    font-weight: 600;
+    animation: sv-fade-up 0.25s var(--sv-ease-out);
+  }
+}
+
+// ============================================================================
+// Select — chevron that flips, a panel that drops in, options that cascade.
+// ============================================================================
+.mat-mdc-select-arrow-wrapper {
+  transition: transform var(--sv-dur) var(--sv-ease-spring);
+}
+
+.mat-mdc-select[aria-expanded='true'] .mat-mdc-select-arrow-wrapper {
+  transform: rotate(180deg);
+}
+
+// Swap Material's triangle for a rounded chevron.
+.mat-mdc-select-arrow {
+  width: 18px !important;
+  height: 18px !important;
+
+  svg {
+    display: none;
+  }
+
+  &::before {
+    content: 'expand_more';
+    font-family: 'Material Symbols Rounded';
+    font-size: 20px;
+    line-height: 18px;
+    font-feature-settings: 'liga';
+    display: block;
+    color: currentColor;
+  }
+}
+
+.mat-mdc-select-value {
+  font-weight: 600;
+}
+
+.sv-select-overlay .mat-mdc-select-panel,
+.mat-mdc-autocomplete-panel {
+  border-radius: 14px !important;
+  padding: 6px !important;
+  border: 1px solid var(--sv-border);
+  box-shadow: var(--sv-shadow-lg) !important;
+  transform-origin: top center;
+}
+
+.sv-select-overlay .mat-mdc-select-panel.mat-select-panel-animations-enabled,
+.mat-mdc-autocomplete-panel {
+  animation: sv-panel-in 0.26s var(--sv-ease-out) both;
+}
+
+.sv-select-overlay {
+  margin-top: 6px;
+}
+
+.mat-mdc-option {
+  min-height: 40px !important;
+  border-radius: 9px;
+  margin: 1px 0;
+
+  .mdc-list-item__primary-text {
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--sv-ink);
+  }
+
+  // Keyboard-highlighted option: same tint as hover instead of Material grey.
+  &.mat-mdc-option-active:not(.mdc-list-item--selected) {
+    background: var(--sv-hover-tint) !important;
+  }
+
+  .mat-focus-indicator::before {
+    display: none;
+  }
+
+  transition: background-color var(--sv-dur-fast) ease, padding var(--sv-dur) var(--sv-ease-out);
+
+  &:hover:not(.mdc-list-item--disabled) {
+    background: var(--sv-hover-tint) !important;
+    padding-left: 20px;
+  }
+
+  &.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+    background: var(--sv-amber-tint) !important;
+    box-shadow: inset 3px 0 0 $amber;
+
+    .mdc-list-item__primary-text {
+      color: $primary !important;
+      font-weight: 800;
+    }
+  }
+
+  .mat-pseudo-checkbox-minimal.mat-pseudo-checkbox-checked::after {
+    color: $amber;
+    animation: sv-pop 0.3s var(--sv-ease-spring);
+  }
+}
+
+.sv-select-overlay .mat-mdc-option,
+.mat-mdc-autocomplete-panel .mat-mdc-option {
+  animation: sv-fade-up 0.3s var(--sv-ease-out) both;
+
+  @for $i from 1 through 12 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{$i * 22}ms;
+    }
+  }
+}
+
+// ============================================================================
+// Datepicker — rounded-square days, a popping selection, a smooth calendar.
+// ============================================================================
+.mat-datepicker-content {
+  border: 1px solid var(--sv-border);
+  box-shadow: var(--sv-shadow-lg) !important;
+  overflow: hidden;
+  animation: sv-panel-in 0.3s var(--sv-ease-out) both;
+
+  .mat-calendar {
+    width: 316px;
+    height: auto;
+  }
+
+  .mat-calendar-content {
+    padding: 0 12px 12px;
+  }
+
+  // Weekday initials.
+  .mat-calendar-table-header th {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--sv-text-muted);
+    padding-bottom: 6px;
+  }
+
+  .mat-calendar-body-label {
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    opacity: 0.9;
+  }
+
+  // Each view (month / year / multi-year) fades in when it appears.
+  .mat-calendar-body {
+    animation: sv-fade-in 0.3s var(--sv-ease-out);
+  }
+
+  .mat-calendar-body-cell-content {
+    border-radius: 10px !important;
+    font-weight: 600;
+    transition: background-color var(--sv-dur-fast) ease, transform var(--sv-dur) var(--sv-ease-spring);
+  }
+
+  .mat-calendar-body-cell:not(.mat-calendar-body-disabled):hover .mat-calendar-body-cell-content {
+    transform: scale(1.08);
+  }
+
+  .mat-calendar-body-today:not(.mat-calendar-body-selected) {
+    border-width: 2px;
+    font-weight: 800;
+  }
+
+  .mat-calendar-body-selected {
+    font-weight: 800;
+    box-shadow: 0 6px 14px -6px rgba(27, 74, 122, 0.8);
+    animation: sv-pop 0.35s var(--sv-ease-spring);
+  }
+}
+
+.mat-datepicker-toggle .mat-icon {
+  color: var(--sv-text-muted);
+}
+
+.mat-datepicker-toggle-active .mat-icon,
+.mat-datepicker-toggle:hover .mat-icon {
+  color: $amber;
+}
+
+// ============================================================================
+// Tables — a card with a quiet header, cascading rows and a lit-up hover.
+// ============================================================================
+.mat-mdc-table {
+  .mat-mdc-header-row {
+    background: #f7f9fc;
+  }
+
+  .mat-mdc-header-cell {
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    white-space: nowrap;
+    border-bottom-color: var(--sv-border) !important;
+  }
+
+  .mat-mdc-header-cell:first-of-type,
+  .mat-mdc-cell:first-of-type {
+    padding-left: 20px;
+  }
+
+  .mat-mdc-header-cell:last-of-type,
+  .mat-mdc-cell:last-of-type {
+    padding-right: 16px;
+  }
+
+  .mat-mdc-row {
+    transition: background-color var(--sv-dur-fast) ease;
+    animation: sv-fade-up 0.4s var(--sv-ease-out) both;
+
+    @for $i from 1 through 15 {
+      &:nth-child(#{$i}) {
+        animation-delay: #{$i * 28}ms;
+      }
+    }
+
+    .mat-mdc-cell:first-of-type {
+      transition: box-shadow var(--sv-dur) var(--sv-ease-out);
+    }
+
+    &:hover {
+      background: var(--sv-hover-tint);
+
+      .mat-mdc-cell:first-of-type {
+        box-shadow: inset 3px 0 0 $amber;
+      }
+    }
+
+    &:last-child .mat-mdc-cell {
+      border-bottom: none;
+    }
+  }
+
+  .mat-mdc-no-data-row .mat-mdc-cell {
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--sv-text-muted);
+    font-weight: 600;
+  }
+
+  .mat-sort-header-arrow {
+    color: $amber;
+  }
+}
+
+// The cards that hold tables throughout the app.
+.table-wrapper,
+.table-card {
+  box-shadow: var(--sv-shadow-sm);
+  transition: box-shadow var(--sv-dur) var(--sv-ease-out);
+
+  &:hover {
+    box-shadow: var(--sv-shadow-md);
+  }
+}
+
+// ============================================================================
+// Paginator
+// ============================================================================
+.mat-mdc-paginator {
+  border-top: 1px solid var(--sv-border);
+
+  .mat-mdc-paginator-range-label {
+    font-variant-numeric: tabular-nums;
+    color: var(--sv-ink);
+    font-weight: 700;
+  }
+
+  .mat-mdc-paginator-page-size-select .mdc-text-field--outlined {
+    border-radius: 10px;
+  }
+
+  .mat-mdc-icon-button:not([disabled]):hover {
+    background: var(--sv-amber-tint);
+    color: $amber;
+  }
+}
+
+// ============================================================================
+// Buttons — lift on hover, press in on click.
+// ============================================================================
+.mat-mdc-unelevated-button,
+.mat-mdc-raised-button,
+.mat-mdc-outlined-button {
+  font-weight: 700 !important;
+  letter-spacing: 0.15px !important;
+  transition:
+    transform var(--sv-dur) var(--sv-ease-spring),
+    box-shadow var(--sv-dur) var(--sv-ease-out),
+    background-color var(--sv-dur-fast) ease !important;
+
+  &:not([disabled]):hover {
+    transform: translateY(-1px);
+    box-shadow: var(--sv-shadow-md);
+  }
+
+  &:not([disabled]):active {
+    transform: translateY(0) scale(0.97);
+    box-shadow: none;
+    transition-duration: 0.08s !important;
+  }
+}
+
+.mat-mdc-button {
+  font-weight: 700 !important;
+}
+
+// Primary call-to-action ("Nuevo pedido", "Nueva orden", …): amber gradient,
+// warm glow, and its "+" spins a quarter turn on hover.
+.new-button.mat-mdc-unelevated-button,
+.mat-mdc-unelevated-button.sv-cta {
+  background: linear-gradient(135deg, #f2ad45 0%, #e48f1c 100%) !important;
+  color: #2e2106 !important;
+  box-shadow: 0 4px 12px -6px rgba(232, 155, 46, 0.8);
+  padding: 0 20px;
+
+  &:not([disabled]):hover {
+    box-shadow: var(--sv-amber-glow);
+  }
+
+  .mat-icon {
+    transition: transform 0.35s var(--sv-ease-spring), font-variation-settings 0.25s ease;
+  }
+
+  &:hover .mat-icon {
+    transform: rotate(90deg);
+  }
+}
+
+.mat-mdc-icon-button {
+  transition: background-color var(--sv-dur-fast) ease, color var(--sv-dur-fast) ease;
+
+  &:not([disabled]):hover .mat-icon {
+    transform: scale(1.1);
+  }
+
+  &:not([disabled]):active .mat-icon {
+    transform: scale(0.9);
+  }
+}
+
+// ============================================================================
+// Dialogs — blurred backdrop, a surface that rises in with an amber accent.
+// ============================================================================
+.sv-backdrop {
+  background: rgba(14, 30, 52, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.sv-dialog {
+  .mat-mdc-dialog-surface {
+    box-shadow: var(--sv-shadow-lg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    position: relative;
+    overflow: hidden;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 4px;
+      background: linear-gradient(90deg, $primary 0%, $primary 55%, $amber 55%, $amber 100%);
+    }
+  }
+
+  .mat-mdc-dialog-container {
+    animation: sv-dialog-in 0.36s var(--sv-ease-out) both;
+  }
+
+  .mat-mdc-dialog-title {
+    letter-spacing: -0.2px;
+    padding-top: 26px;
+  }
+
+  .mat-mdc-dialog-actions {
+    gap: 8px;
+    padding: 14px 24px 20px;
+    border-top: 1px solid var(--sv-border);
+  }
+}
+
+// ============================================================================
+// Menus
+// ============================================================================
+.mat-mdc-menu-panel {
+  border: 1px solid var(--sv-border);
+  box-shadow: var(--sv-shadow-lg) !important;
+  padding: 2px 0;
+}
+
+.mat-mdc-menu-panel.mat-menu-panel-animations-disabled,
+.mat-mdc-menu-panel {
+  transform-origin: top right;
+}
+
+.mat-mdc-menu-content {
+  padding: 6px !important;
+}
+
+.mat-mdc-menu-item {
+  border-radius: 9px;
+  min-height: 40px !important;
+  transition: background-color var(--sv-dur-fast) ease;
+
+  &:hover:not([disabled]) {
+    background: var(--sv-hover-tint) !important;
+
+    .mat-icon {
+      color: $amber;
+      transform: scale(1.1);
+    }
+  }
+}
+
+// ============================================================================
+// Smaller controls
+// ============================================================================
+.mat-mdc-tooltip .mdc-tooltip__surface {
+  padding: 6px 10px !important;
+  box-shadow: var(--sv-shadow-md);
+}
+
+.mat-mdc-checkbox .mdc-checkbox__checkmark {
+  transition: transform 0.25s var(--sv-ease-spring) !important;
+}
+
+.mat-mdc-checkbox .mdc-checkbox__native-control:checked ~ .mdc-checkbox__background .mdc-checkbox__checkmark {
+  animation: sv-pop 0.3s var(--sv-ease-spring);
+}
+
+.mat-button-toggle-group.mat-button-toggle-group-appearance-standard {
+  border-radius: 12px;
+  border-color: var(--sv-border-strong);
+
+  .mat-button-toggle {
+    transition: background-color var(--sv-dur) var(--sv-ease-out), color var(--sv-dur);
+  }
+
+  .mat-button-toggle-checked {
+    background: $primary;
+    color: #fff;
+  }
+}
+
+.mat-mdc-snack-bar-container .mdc-snackbar__surface {
+  box-shadow: var(--sv-shadow-lg) !important;
+}
+
+// Skeleton placeholder for loading states: <div class="sv-skeleton"></div>.
+.sv-skeleton {
+  border-radius: 8px;
+  min-height: 14px;
+  background: linear-gradient(90deg, #eef2f6 0%, #f8fafc 40%, #eef2f6 80%);
+  background-size: 800px 100%;
+  animation: sv-shimmer 1.3s linear infinite;
+}
+
+// ============================================================================
+// Shell — sidebar and topbar touches (component styles stay structural).
+// ============================================================================
+.nav-item {
+  .nav-icon {
+    transition: transform 0.3s var(--sv-ease-spring), font-variation-settings 0.25s ease;
+  }
+
+  &.active::before {
+    animation: sv-bar-in 0.35s var(--sv-ease-spring) both;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+@keyframes sv-bar-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.group-items {
+  transition: grid-template-rows 0.3s var(--sv-ease-out);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: saturate(1.4) blur(10px);
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .page-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #eaf1f9, #f7f9fc);
+    border: 1px solid var(--sv-border);
+    color: $primary;
+
+    .mat-icon {
+      font-size: 21px;
+      width: 21px;
+      height: 21px;
+      font-variation-settings: 'FILL' 1;
+    }
+  }
+
+  .crumb {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--sv-text-muted);
+  }
+
+  .page-title {
+    animation: sv-fade-up 0.35s var(--sv-ease-out);
+    line-height: 1.2;
+  }
+}
+
+// Keyboard focus: a clear amber ring on custom (non-Material) controls.
+.nav-item:focus-visible,
+a:focus-visible,
+button:not(.mat-mdc-button-base):focus-visible {
+  outline: 2px solid $amber;
+  outline-offset: 2px;
+}
+
+// ============================================================================
+// Calendar header (sv-calendar-header)
+// ============================================================================
+.sv-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 14px 8px;
+}
+
+.sv-cal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--sv-ink);
+  padding: 6px 6px 6px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color var(--sv-dur-fast) ease;
+
+  &:hover {
+    background: var(--sv-hover-tint);
+  }
+
+  .sv-cal-label {
+    display: inline-block;
+    animation: sv-fade-up 0.3s var(--sv-ease-out);
+  }
+
+  .mat-icon {
+    color: $amber;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    transition: transform var(--sv-dur) var(--sv-ease-spring);
+
+    &.open {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.sv-cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sv-cal-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  color: $primary;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color var(--sv-dur-fast) ease, transform var(--sv-dur) var(--sv-ease-spring);
+
+  .mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover {
+    background: var(--sv-hover-tint);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+}
+
+.sv-cal-today {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #2e2106;
+  background: linear-gradient(135deg, #f2ad45 0%, #e48f1c 100%);
+  cursor: pointer;
+  box-shadow: 0 4px 10px -6px rgba(232, 155, 46, 0.9);
+  transition: transform var(--sv-dur) var(--sv-ease-spring), box-shadow var(--sv-dur);
+
+  &:hover:not([disabled]) {
+    transform: translateY(-1px);
+    box-shadow: var(--sv-amber-glow);
+  }
+
+  &:active:not([disabled]) {
+    transform: scale(0.95);
+  }
+
+  &[disabled] {
+    opacity: 0.4;
+    cursor: default;
+  }
+}

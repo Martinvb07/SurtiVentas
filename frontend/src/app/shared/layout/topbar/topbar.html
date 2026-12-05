@@ -1,6 +1,14 @@
 <div class="topbar">
+  @let current = page();
   <div class="title">
-    <div class="page-title">Panel general</div>
+    <span class="page-icon"><mat-icon>{{ current.icon }}</mat-icon></span>
+    <div>
+      <div class="crumb">{{ current.section }}</div>
+      <!-- Re-created on every page change so the title animates in. -->
+      @for (t of [current.title]; track t) {
+        <div class="page-title">{{ t }}</div>
+      }
+    </div>
   </div>
 
   <div class="spacer"></div>

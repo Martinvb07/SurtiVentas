@@ -1,0 +1,36 @@
+// Self-hosted fonts: the desktop app and the PWA must render icons and text
+// without internet, so nothing is loaded from Google Fonts.
+//
+// Manrope comes from @fontsource-variable/manrope (angular.json "styles").
+// Material Symbols Rounded lives in public/fonts. It was reduced from the
+// npm package `material-symbols` (4.6 MB) with fontTools' varLib.instancer,
+// pinning GRAD=0, opsz=24 and wght=400 and keeping only the FILL axis, which
+// the UI animates (outlined icon → filled icon on hover/active): ~445 KB.
+
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('/fonts/material-symbols-rounded.woff2') format('woff2');
+}
+
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'liga';
+  font-variation-settings: 'FILL' 0;
+  transition: font-variation-settings 0.25s ease, transform 0.25s var(--sv-ease-spring);
+}

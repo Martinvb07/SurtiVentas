@@ -1,0 +1,154 @@
+// Motion system: easing tokens, shared keyframes, page transitions and the
+// entrance choreography for pages, cards and table rows.
+//
+// Everything here is decorative; `prefers-reduced-motion` turns it off.
+
+:root {
+  --sv-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sv-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sv-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --sv-dur-fast: 0.15s;
+  --sv-dur: 0.28s;
+  --sv-dur-slow: 0.45s;
+}
+
+@keyframes sv-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sv-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sv-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+// Overlay panels (select, menu, datepicker, autocomplete) drop in from their
+// trigger with a slight overshoot.
+@keyframes sv-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sv-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sv-shimmer {
+  from {
+    background-position: -400px 0;
+  }
+  to {
+    background-position: 400px 0;
+  }
+}
+
+@keyframes sv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ---- Page transitions (Angular router + View Transitions API) -------------
+// Only the content area takes part: sidebar and topbar stay put while the
+// page underneath slides out and the new one rises in.
+.shell .content {
+  view-transition-name: sv-page;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(sv-page) {
+  animation: 0.14s var(--sv-ease-in-out) both sv-page-out;
+}
+
+::view-transition-new(sv-page) {
+  animation: 0.32s var(--sv-ease-out) 0.04s both sv-page-in;
+}
+
+@keyframes sv-page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes sv-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+// ---- Entrance choreography --------------------------------------------------
+// Page header, filters and content cascade in on first render.
+.shell .content > * > * > * {
+  animation: sv-fade-up var(--sv-dur-slow) var(--sv-ease-out) both;
+
+  @for $i from 1 through 6 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{($i - 1) * 45}ms;
+    }
+  }
+}
+
+// Dashboard KPI tiles pop in one after another.
+.dash-kpis > * {
+  animation: sv-fade-up var(--sv-dur-slow) var(--sv-ease-out) both;
+
+  @for $i from 1 through 8 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{80 + ($i - 1) * 55}ms;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
