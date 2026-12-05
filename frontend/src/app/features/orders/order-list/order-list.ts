@@ -172,7 +172,7 @@ export class OrderList {
       return;
     }
     this.ordersService.getById(order.id).subscribe((full) => {
-      this.dialog.open(OrderDetailDialog, { width: '560px', data: { order: full } });
+      this.dialog.open(OrderDetailDialog, { width: '560px', maxWidth: 'calc(100vw - 16px)', data: { order: full } });
     });
   }
 

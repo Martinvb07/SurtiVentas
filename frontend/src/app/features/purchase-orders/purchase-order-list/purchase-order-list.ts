@@ -112,7 +112,7 @@ export class PurchaseOrderList {
 
   protected viewDetail(purchaseOrder: PurchaseOrder): void {
     this.purchaseOrdersService.getById(purchaseOrder.id).subscribe((full) => {
-      this.dialog.open(PurchaseOrderDetailDialog, { width: '560px', data: { purchaseOrder: full } });
+      this.dialog.open(PurchaseOrderDetailDialog, { width: '560px', maxWidth: 'calc(100vw - 16px)', data: { purchaseOrder: full } });
     });
   }
 

@@ -50,14 +50,22 @@
           <span><mat-icon>chat</mat-icon>{{ p.note }}</span>
         }
       </div>
-      <div class="proof__media">
-        @if (photoUrl(); as url) {
-          <a [href]="url" target="_blank" rel="noopener" class="proof__photo"><img [src]="url" alt="Foto de la entrega" /></a>
-        }
-        @if (signatureUrl(); as url) {
-          <div class="proof__sig"><img [src]="url" alt="Firma de quien recibió" /><small>Firma</small></div>
-        }
-      </div>
+      @if (photoUrl() || signatureUrl()) {
+        <div class="proof__media">
+          @if (photoUrl(); as url) {
+            <a [href]="url" target="_blank" rel="noopener" class="proof__tile">
+              <img class="proof__photo" [src]="url" alt="Foto de la entrega" />
+              <small>Foto de la entrega</small>
+            </a>
+          }
+          @if (signatureUrl(); as url) {
+            <div class="proof__tile">
+              <img class="proof__sig" [src]="url" alt="Firma de quien recibió" />
+              <small>Firma de quien recibió</small>
+            </div>
+          }
+        </div>
+      }
     </div>
   }
 
