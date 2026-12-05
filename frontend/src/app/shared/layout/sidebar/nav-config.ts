@@ -68,6 +68,12 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: [Role.VENDEDOR],
       },
       {
+        label: 'Precios y promociones',
+        icon: 'local_offer',
+        route: '/app/pricing',
+        roles: [Role.ADMINISTRADOR, Role.VENDEDOR],
+      },
+      {
         label: 'Mapa de tiendas',
         icon: 'map',
         route: '/app/logistics/route',

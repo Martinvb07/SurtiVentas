@@ -139,7 +139,27 @@ public class InvoiceService {
         customerService.adjustDebt(invoice.getCustomer().getId(), amount.negate(),
                 "Abono factura " + invoice.getInvoiceNumber(), actingUser);
 
-        boolean fullyPaid = invoice.getBalance().compareTo(BigDecimal.ZERO) == 0;
+        settle(invoice, "Factura pagada", actingUser);
+        return findDetail(invoiceId);
+    }
+
+    /**
+     * Goods returned (credit note): lowers the balance and the cartera the same
+     * way a payment does, without counting as money received.
+     */
+    @Transactional
+    public void applyCredit(Invoice invoice, BigDecimal amount, String reason, CustomUserDetails actingUser) {
+        if (amount.signum() <= 0) {
+            return;
+        }
+        invoice.setCreditedAmount(invoice.getCreditedAmount().add(amount));
+        customerService.adjustDebt(invoice.getCustomer().getId(), amount.negate(), reason, actingUser);
+        settle(invoice, "Saldada con nota crédito", actingUser);
+    }
+
+    /** Status after a payment or a credit, and the order's payment state with it. */
+    private void settle(Invoice invoice, String paidNote, CustomUserDetails actingUser) {
+        boolean fullyPaid = invoice.getBalance().compareTo(BigDecimal.ZERO) <= 0;
         invoice.setStatus(fullyPaid ? InvoiceStatus.PAGADA : InvoiceStatus.PARCIAL);
         invoiceRepository.save(invoice);
 
@@ -153,13 +173,11 @@ public class InvoiceService {
         OrderStatus current = order.getStatus();
         if (current == OrderStatus.ENTREGADO || current == OrderStatus.CARTERA_PENDIENTE) {
             if (fullyPaid) {
-                orderService.transition(order.getId(), OrderStatus.PAGADO, "Factura pagada", null, actingUser);
+                orderService.transition(order.getId(), OrderStatus.PAGADO, paidNote, null, actingUser);
             } else if (current == OrderStatus.ENTREGADO) {
                 orderService.transition(order.getId(), OrderStatus.CARTERA_PENDIENTE, "Abono parcial registrado", null, actingUser);
             }
         }
-
-        return findDetail(invoiceId);
     }
 
     private String generateInvoiceNumber() {

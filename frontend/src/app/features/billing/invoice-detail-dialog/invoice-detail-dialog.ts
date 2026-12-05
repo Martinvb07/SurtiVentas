@@ -1,7 +1,10 @@
 import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { saveBlob } from '../../../shared/export/export.service';
+import { ReturnDialog } from '../return-dialog/return-dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -10,7 +13,7 @@ import { Role } from '../../../core/auth/models/role.enum';
 import { BillingService } from '../billing.service';
 import { InvoicePrintService } from '../invoice-print.service';
 import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
-import { Invoice, PaymentReceipt } from '../models/invoice.model';
+import { CreditNote, Invoice, PaymentReceipt } from '../models/invoice.model';
 
 export interface InvoiceDetailDialogData {
   invoice: Invoice;
@@ -26,6 +29,7 @@ export interface InvoiceDetailDialogData {
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    MatTooltipModule,
     StatusChip,
   ],
   templateUrl: './invoice-detail-dialog.html',
@@ -33,6 +37,12 @@ export interface InvoiceDetailDialogData {
 })
 export class InvoiceDetailDialog {
   protected readonly data = inject<InvoiceDetailDialogData>(MAT_DIALOG_DATA);
+  private readonly ref = inject(MatDialogRef<InvoiceDetailDialog, boolean>);
+  private readonly dialog = inject(MatDialog);
+  /** The invoice as it is now (refreshed after a return). */
+  protected readonly inv = signal<Invoice>(this.data.invoice);
+  protected readonly creditNotes = signal<CreditNote[]>([]);
+  protected changed = false;
   private readonly billingService = inject(BillingService);
   private readonly authService = inject(AuthService);
   private readonly snackBar = inject(MatSnackBar);
@@ -46,7 +56,7 @@ export class InvoiceDetailDialog {
   protected async print(): Promise<void> {
     this.printing.set(true);
     try {
-      await this.printer.print(this.data.invoice);
+      await this.printer.print(this.inv());
     } finally {
       this.printing.set(false);
     }
@@ -58,11 +68,41 @@ export class InvoiceDetailDialog {
   });
 
   constructor() {
+    this.loadCreditNotes();
     for (const payment of this.data.invoice.payments) {
       this.billingService.getReceipt(payment.id).subscribe((receipt) =>
         this.receipts.update((map) => ({ ...map, [payment.id]: receipt })),
       );
     }
+  }
+
+  protected close(): void {
+    this.ref.close(this.changed);
+  }
+
+  protected registerReturn(): void {
+    this.dialog
+      .open(ReturnDialog, { data: this.inv(), width: '680px', maxWidth: 'calc(100vw - 16px)', autoFocus: false })
+      .afterClosed()
+      .subscribe((note) => {
+        if (!note) return;
+        this.changed = true;
+        this.snackBar.open(`Devolución ${note.noteNumber} registrada`, 'Cerrar', { duration: 3500 });
+        this.billingService.getById(this.inv().id).subscribe((i) => this.inv.set(i));
+        this.loadCreditNotes();
+      });
+  }
+
+  protected creditNotePdf(n: CreditNote): void {
+    this.billingService.creditNotePdf(n.id).subscribe((b) => saveBlob(b, `NotaCredito-${n.noteNumber}.pdf`));
+  }
+
+  private loadCreditNotes(): void {
+    if (!this.canScan()) return;
+    this.billingService.creditNotes(this.inv().id).subscribe({
+      next: (n) => this.creditNotes.set(n),
+      error: () => undefined,
+    });
   }
 
   protected receiptFor(paymentId: number): PaymentReceipt | null | undefined {

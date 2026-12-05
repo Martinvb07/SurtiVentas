@@ -171,7 +171,10 @@ export class InvoiceList {
 
   protected viewDetail(invoice: Invoice): void {
     this.billingService.getById(invoice.id).subscribe((full) => {
-      this.dialog.open(InvoiceDetailDialog, { width: '520px', data: { invoice: full } });
+      this.dialog
+        .open(InvoiceDetailDialog, { width: '560px', maxWidth: 'calc(100vw - 16px)', data: { invoice: full } })
+        .afterClosed()
+        .subscribe(() => this.refresh());
     });
   }
 

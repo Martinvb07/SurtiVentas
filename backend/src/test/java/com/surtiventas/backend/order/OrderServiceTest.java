@@ -13,6 +13,9 @@ import com.surtiventas.backend.user.Role;
 import com.surtiventas.backend.user.User;
 import com.surtiventas.backend.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
+import com.surtiventas.backend.pricing.CustomerPriceRepository;
+import com.surtiventas.backend.pricing.PricingService;
+import com.surtiventas.backend.pricing.PromotionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -47,6 +50,10 @@ class OrderServiceTest {
     private UserRepository userRepository;
     @Mock
     private NotificationService notificationService;
+    @Mock
+    private CustomerPriceRepository customerPriceRepository;
+    @Mock
+    private PromotionRepository promotionRepository;
 
     private OrderService orderService;
     private CustomUserDetails actingUser;
@@ -56,7 +63,8 @@ class OrderServiceTest {
     @BeforeEach
     void setUp() {
         orderService = new OrderService(orderRepository, historyRepository, new OrderStateMachine(),
-                customerRepository, productRepository, userRepository, notificationService);
+                customerRepository, productRepository, userRepository, notificationService,
+                new PricingService(productRepository, customerPriceRepository, promotionRepository));
 
         User user = User.builder().id(1L).email("vendedor@surtiventas.com").fullName("Vendedor Uno")
                 .role(Role.VENDEDOR).active(true).build();

@@ -36,8 +36,11 @@ public class InvoiceController {
     private final InvoicePdfService invoicePdfService;
 
     @GetMapping("/{id}/pdf")
-    public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
-        InvoicePdfService.InvoicePdf pdf = invoicePdfService.render(id);
+    @PreAuthorize("hasAnyRole('FACTURADOR', 'ADMINISTRADOR', 'VENDEDOR')")
+    public ResponseEntity<byte[]> pdf(@PathVariable Long id,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal
+            com.surtiventas.backend.security.CustomUserDetails user) {
+        InvoicePdfService.InvoicePdf pdf = invoicePdfService.render(id, user);
         return ResponseEntity.ok()
                 .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
                 .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + pdf.fileName() + "\"")

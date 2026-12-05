@@ -1,4 +1,8 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, of, switchMap } from 'rxjs';
+import { Quote } from '../../pricing/pricing.model';
+import { PortalService } from '../portal.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CatalogProduct } from '../models/portal.model';
 
@@ -23,9 +27,25 @@ export class CartService {
   readonly lines = computed(() => Object.values(this.items()).filter((l) => l.quantity > 0));
   readonly count = computed(() => this.lines().length);
   readonly units = computed(() => this.lines().reduce((n, l) => n + l.quantity, 0));
-  readonly total = computed(() => this.lines().reduce((sum, l) => sum + l.quantity * l.product.price, 0));
+  private readonly localTotal = computed(() => this.lines().reduce((sum, l) => sum + l.quantity * l.product.price, 0));
+  /** Server price of the cart (volume discounts and combos included). */
+  readonly quote = signal<Quote | null>(null);
+  readonly total = computed(() => this.quote()?.total ?? this.localTotal());
+  private readonly portal = inject(PortalService);
 
   constructor() {
+    toObservable(this.lines)
+      .pipe(
+        debounceTime(400),
+        switchMap((lines) =>
+          lines.length && this.auth.currentUser()
+            ? this.portal
+                .quote(lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })))
+                .pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+      )
+      .subscribe((q) => this.quote.set(q));
     effect(() => {
       const userId = this.auth.currentUser()?.id ?? null;
       if (userId !== this.loadedFor) {

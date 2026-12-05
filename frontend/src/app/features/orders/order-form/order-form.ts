@@ -1,6 +1,9 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, of, startWith, switchMap } from 'rxjs';
+import { PricingService } from '../../pricing/pricing.service';
+import { Quote, QuoteLine } from '../../pricing/pricing.model';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -49,6 +52,10 @@ export class OrderForm {
   private readonly connectivity = inject(ConnectivityService);
   private readonly storage = inject(OfflineStorageService);
   private readonly dialogRef = inject(MatDialogRef<OrderForm, OrderFormResult>);
+  private readonly pricing = inject(PricingService);
+
+  /** Server price of the cart (special prices, volume, combos); null offline. */
+  protected readonly quote = signal<Quote | null>(null);
 
   protected readonly customers = signal<Customer[]>([]);
   protected readonly products = signal<Product[]>([]);
@@ -73,6 +80,29 @@ export class OrderForm {
     this.restoreDraft();
     // Persist the in-progress cart so it survives a reload or the app closing.
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.saveDraft());
+
+    // Live price from the server, exactly as the order will be charged.
+    this.form.valueChanges
+      .pipe(
+        startWith(null),
+        debounceTime(350),
+        switchMap(() => {
+          const v = this.form.getRawValue();
+          const lines = v.lines
+            .filter((l) => l.productId && l.quantity > 0)
+            .map((l) => ({ productId: l.productId!, quantity: l.quantity }));
+          if (!v.customerId || !lines.length || this.offline()) return of(null);
+          return this.pricing.quote({ customerId: v.customerId, lines }).pipe(catchError(() => of(null)));
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((q) => this.quote.set(q));
+  }
+
+  /** The priced line for this row (null while offline or not priced yet). */
+  protected quoted(lineIndex: number): QuoteLine | null {
+    const productId = this.lines.at(lineIndex).get('productId')?.value;
+    return this.quote()?.lines.find((l) => l.productId === productId) ?? null;
   }
 
   protected addLine(): void {
@@ -86,6 +116,8 @@ export class OrderForm {
   }
 
   protected unitPriceFor(lineIndex: number): number {
+    const q = this.quoted(lineIndex);
+    if (q) return q.unitPrice;
     const productId = this.lines.at(lineIndex).get('productId')?.value;
     return this.products().find((product) => product.id === productId)?.price ?? 0;
   }
@@ -96,6 +128,8 @@ export class OrderForm {
   }
 
   protected get total(): number {
+    const q = this.quote();
+    if (q) return q.total;
     return this.lines.controls.reduce((sum: number, _control, index) => sum + this.subtotalFor(index), 0);
   }
 

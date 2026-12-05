@@ -7,6 +7,9 @@ import com.surtiventas.backend.customer.CustomerRepository;
 import com.surtiventas.backend.notification.NotificationService;
 import com.surtiventas.backend.order.dto.OrderCreateRequest;
 import com.surtiventas.backend.order.dto.OrderLineRequest;
+import com.surtiventas.backend.pricing.PricingService;
+import com.surtiventas.backend.pricing.dto.Quote;
+import com.surtiventas.backend.pricing.dto.QuoteLine;
 import com.surtiventas.backend.product.Product;
 import com.surtiventas.backend.product.ProductRepository;
 import com.surtiventas.backend.security.CustomUserDetails;
@@ -20,7 +23,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +38,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final PricingService pricingService;
 
     public Page<Order> search(Long customerId, OrderStatus status, Long assignedDriverId, Pageable pageable) {
         return search(customerId, status, assignedDriverId, null, null, pageable);
@@ -160,24 +163,26 @@ public class OrderService {
     }
 
     private void replaceLines(Order order, List<OrderLineRequest> lineRequests) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (OrderLineRequest lineRequest : lineRequests) {
-            Product product = productRepository.findById(lineRequest.productId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + lineRequest.productId()));
+        // The server always prices the order: special price of the store,
+        // volume discounts and combos (see PricingService).
+        Quote quote = pricingService.quote(order.getCustomer().getId(), lineRequests);
+        for (QuoteLine q : quote.lines()) {
+            Product product = productRepository.findById(q.productId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + q.productId()));
             // No stock check here on purpose: the seller can take the order even
             // without stock; procurement + the stock guard happen at invoicing.
-            BigDecimal subtotal = product.getPrice().multiply(BigDecimal.valueOf(lineRequest.quantity()));
-            total = total.add(subtotal);
-
-            OrderLine line = OrderLine.builder()
+            order.addLine(OrderLine.builder()
                     .product(product)
-                    .quantity(lineRequest.quantity())
-                    .unitPrice(product.getPrice())
-                    .subtotal(subtotal)
-                    .build();
-            order.addLine(line);
+                    .quantity(q.quantity())
+                    .unitPrice(q.unitPrice())
+                    .listPrice(q.listPrice())
+                    .priceNote(q.note())
+                    .subtotal(q.subtotal())
+                    .build());
         }
-        order.setTotalAmount(total);
+        order.setDiscountAmount(quote.discount());
+        order.setDiscountNote(quote.discountNote());
+        order.setTotalAmount(quote.total());
     }
 
     /** A salesperson can only handle the portal orders of their own stores. */

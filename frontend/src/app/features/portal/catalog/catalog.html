@@ -22,6 +22,28 @@
     </div>
   }
 
+  @if (combos().length) {
+    <section class="cat-combos" aria-label="Combos de la semana">
+      @for (c of combos(); track c.id) {
+        <div class="cat-combo">
+          <mat-icon>redeem</mat-icon>
+          <div>
+            <strong>{{ c.name }}</strong>
+            <span>{{ comboItems(c) }}</span>
+            <span class="numeric">
+              <b>{{ c.comboPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</b>
+              <s>{{ c.normalPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</s>
+            </span>
+          </div>
+          <button mat-stroked-button (click)="addCombo(c)" [disabled]="!canAddCombo(c)">
+            <mat-icon>add</mat-icon>
+            Agregar
+          </button>
+        </div>
+      }
+    </section>
+  }
+
   <div class="cat-toolbar">
     <label class="cat-search">
       <mat-icon>search</mat-icon>
@@ -72,11 +94,19 @@
             @if (!p.available) {
               <span class="cat-badge is-out">Sin stock ahora</span>
             }
+            @if (p.promo) {
+              <span class="cat-promo" matTooltip="Descuento por volumen"><mat-icon>local_offer</mat-icon>{{ p.promo }}</span>
+            } @else if (p.price < p.listPrice) {
+              <span class="cat-promo is-special"><mat-icon>star</mat-icon>Tu precio</span>
+            }
           </div>
           <div class="cat-info">
             <span class="cat-cat">{{ p.categoryName ?? 'Otros' }}</span>
             <h3 class="cat-name">{{ p.name }}</h3>
             <span class="cat-price numeric">
+              @if (p.price < p.listPrice) {
+                <s class="cat-list">{{ p.listPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</s>
+              }
               {{ p.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
               @if (p.unit) {
                 <small>/ {{ p.unit }}</small>

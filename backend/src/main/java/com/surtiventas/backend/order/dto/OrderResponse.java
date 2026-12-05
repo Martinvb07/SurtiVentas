@@ -19,6 +19,8 @@ public record OrderResponse(
         Long assignedDriverId,
         String assignedDriverName,
         BigDecimal totalAmount,
+        BigDecimal discountAmount,
+        String discountNote,
         List<OrderLineResponse> lines,
         Instant createdAt,
         Instant updatedAt

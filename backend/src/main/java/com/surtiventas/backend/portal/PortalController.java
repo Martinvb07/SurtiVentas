@@ -19,6 +19,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import com.surtiventas.backend.pricing.dto.PromotionResponse;
+import com.surtiventas.backend.pricing.dto.Quote;
+import java.util.List;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -51,6 +54,17 @@ public class PortalController {
                 .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
                 .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + pdf.fileName() + "\"")
                 .body(pdf.data());
+    }
+
+    @PostMapping("/quote")
+    public ResponseEntity<Quote> quote(@AuthenticationPrincipal CustomUserDetails buyer,
+                                       @Valid @RequestBody PortalOrderRequest request) {
+        return ResponseEntity.ok(portalService.quote(buyer, request.lines()));
+    }
+
+    @GetMapping("/combos")
+    public ResponseEntity<List<PromotionResponse>> combos() {
+        return ResponseEntity.ok(portalService.runningCombos());
     }
 
     @GetMapping("/summary")

@@ -41,6 +41,20 @@ public class InvoicePdfService {
     public record InvoicePdf(String fileName, byte[] data) {
     }
 
+    /** A salesperson may only download the invoices of their own stores. */
+    @Transactional(readOnly = true)
+    public InvoicePdf render(Long invoiceId, com.surtiventas.backend.security.CustomUserDetails user) {
+        if (user != null && user.getUser().getRole() == com.surtiventas.backend.user.Role.VENDEDOR) {
+            Invoice inv = invoiceService.findDetail(invoiceId);
+            var seller = inv.getCustomer().getSeller();
+            if (seller == null || !seller.getId().equals(user.getId())) {
+                throw new com.surtiventas.backend.common.exception.ApiException(
+                        org.springframework.http.HttpStatus.FORBIDDEN, "Esta factura es de una tienda de otro vendedor");
+            }
+        }
+        return render(invoiceId);
+    }
+
     @Transactional(readOnly = true)
     public InvoicePdf render(Long invoiceId) {
         Invoice inv = invoiceService.findDetail(invoiceId);
@@ -114,6 +128,11 @@ public class InvoicePdfService {
             lines.addCell(line(String.valueOf(i++), Element.ALIGN_LEFT, Brand.MUTED));
             Phrase p = new Phrase(l.getProduct().getName(), Brand.font(9, Font.BOLD, Brand.INK));
             p.add(new Phrase("\n" + l.getProduct().getSku(), Brand.font(7.5f, Font.NORMAL, Brand.MUTED)));
+            if (l.getPriceNote() != null) {
+                p.add(new Phrase("  ·  " + l.getPriceNote()
+                        + (l.getListPrice() != null ? " (antes " + Brand.money(l.getListPrice()) + ")" : ""),
+                        Brand.font(7.5f, Font.BOLD, Brand.SUCCESS)));
+            }
             PdfPCell pc = new PdfPCell(p);
             pc.setBorder(Rectangle.BOTTOM);
             pc.setBorderColor(Brand.LINE);
@@ -131,8 +150,17 @@ public class InvoicePdfService {
         totals.setLockedWidth(true);
         totals.setHorizontalAlignment(Element.ALIGN_RIGHT);
         totals.setSpacingBefore(12);
+        BigDecimal discount = order.getDiscountAmount() == null ? BigDecimal.ZERO : order.getDiscountAmount();
+        if (discount.signum() > 0) {
+            total(totals, "Subtotal", Brand.money(inv.getTotalAmount().add(discount)), Brand.INK, false);
+            total(totals, order.getDiscountNote() == null ? "Descuento" : order.getDiscountNote(),
+                    "− " + Brand.money(discount), Brand.SUCCESS, false);
+        }
         total(totals, "Total", Brand.money(inv.getTotalAmount()), Brand.INK, false);
         total(totals, "Abonado", Brand.money(inv.getPaidAmount()), Brand.SUCCESS, false);
+        if (inv.getCreditedAmount() != null && inv.getCreditedAmount().signum() > 0) {
+            total(totals, "Devoluciones (notas crédito)", "− " + Brand.money(inv.getCreditedAmount()), Brand.SUCCESS, false);
+        }
         BigDecimal balance = inv.getBalance();
         total(totals, "Saldo pendiente", Brand.money(balance), balance.signum() > 0 ? Brand.DANGER : Brand.SUCCESS, true);
         doc.add(totals);
@@ -172,7 +200,7 @@ public class InvoicePdfService {
         };
     }
 
-    private static PdfPCell line(String text, int align, Color color) {
+    static PdfPCell line(String text, int align, Color color) {
         PdfPCell cell = new PdfPCell(new Phrase(text, Brand.font(9, Font.NORMAL, color)));
         cell.setBorder(Rectangle.BOTTOM);
         cell.setBorderColor(Brand.LINE);
@@ -181,7 +209,7 @@ public class InvoicePdfService {
         return cell;
     }
 
-    private static void total(PdfPTable t, String label, String value, Color color, boolean big) {
+    static void total(PdfPTable t, String label, String value, Color color, boolean big) {
         Font lf = Brand.font(big ? 10.5f : 9, big ? Font.BOLD : Font.NORMAL, big ? Color.WHITE : Brand.MUTED);
         Font vf = Brand.font(big ? 11.5f : 9.5f, Font.BOLD, big ? Color.WHITE : color);
         PdfPCell a = new PdfPCell(new Phrase(label, lf));

@@ -6,6 +6,7 @@ import { Page } from '../../core/models/page.model';
 import { Invoice } from '../billing/models/invoice.model';
 import { Order } from '../orders/models/order.model';
 import { CatalogProduct, PortalSummary } from './models/portal.model';
+import { Promotion, Quote } from '../pricing/pricing.model';
 
 @Injectable({ providedIn: 'root' })
 export class PortalService {
@@ -24,6 +25,16 @@ export class PortalService {
   invoices(page = 0, size = 20): Observable<Page<Invoice>> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<Page<Invoice>>(`${this.baseUrl}/invoices`, { params });
+  }
+
+  /** Prices the cart exactly as the order will be charged. */
+  quote(lines: { productId: number; quantity: number }[]): Observable<Quote> {
+    return this.http.post<Quote>(`${this.baseUrl}/quote`, { lines });
+  }
+
+  /** Combos running today. */
+  combos(): Observable<Promotion[]> {
+    return this.http.get<Promotion[]>(`${this.baseUrl}/combos`);
   }
 
   invoicePdf(id: number): Observable<Blob> {

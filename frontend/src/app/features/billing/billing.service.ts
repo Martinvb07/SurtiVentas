@@ -5,6 +5,9 @@ import { environment } from '../../../environments/environment';
 import { Page } from '../../core/models/page.model';
 import {
   BillableOrder,
+  CreditNote,
+  CreditNoteRequest,
+  ReturnableLine,
   GenerateInvoiceRequest,
   Invoice,
   InvoiceLineReview,
@@ -78,6 +81,22 @@ export class BillingService {
   }
 
   /** The invoice as a PDF file (for downloading, attaching or sharing). */
+  returnable(invoiceId: number): Observable<ReturnableLine[]> {
+    return this.http.get<ReturnableLine[]>(`${this.baseUrl}/${invoiceId}/returnable`);
+  }
+
+  creditNotes(invoiceId: number): Observable<CreditNote[]> {
+    return this.http.get<CreditNote[]>(`${this.baseUrl}/${invoiceId}/credit-notes`);
+  }
+
+  createCreditNote(invoiceId: number, request: CreditNoteRequest): Observable<CreditNote> {
+    return this.http.post<CreditNote>(`${this.baseUrl}/${invoiceId}/credit-notes`, request);
+  }
+
+  creditNotePdf(id: number): Observable<Blob> {
+    return this.http.get(`${environment.apiUrl}/credit-notes/${id}/pdf`, { responseType: 'blob' });
+  }
+
   pdf(invoiceId: number): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/${invoiceId}/pdf`, { responseType: 'blob' });
   }

@@ -1,0 +1,88 @@
+<h2 mat-dialog-title class="rd-title">
+  <mat-icon>assignment_return</mat-icon>
+  Devolución · {{ invoice.customerName }}
+</h2>
+
+<mat-dialog-content class="rd">
+  <p class="rd-intro">
+    Factura <strong>{{ invoice.invoiceNumber }}</strong>. Indica qué devuelve la tienda. Lo que esté en buen estado vuelve al
+    inventario; lo dañado o vencido se da de baja.
+  </p>
+
+  @if (rows(); as list) {
+    <div class="rd-rows">
+      @for (r of list; track r.productId) {
+        <div class="rd-row" [class.is-on]="r.qty > 0">
+          <div class="rd-row__name">
+            <strong>{{ r.productName }}</strong>
+            <small>
+              Vendidas {{ r.sold }}
+              @if (r.returned) {
+                · ya devueltas {{ r.returned }}
+              }
+              · {{ r.unitPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} c/u
+            </small>
+          </div>
+          <div class="rd-qty">
+            <button mat-icon-button type="button" (click)="setQty(r, r.qty - 1)" [disabled]="r.qty === 0" aria-label="Menos">
+              <mat-icon>remove</mat-icon>
+            </button>
+            <input type="number" inputmode="numeric" min="0" [max]="r.available" [ngModel]="r.qty" (ngModelChange)="setQty(r, $event)" [disabled]="!r.available" [attr.aria-label]="'Unidades devueltas de ' + r.productName" />
+            <button mat-icon-button type="button" (click)="setQty(r, r.qty + 1)" [disabled]="r.qty >= r.available" aria-label="Más">
+              <mat-icon>add</mat-icon>
+            </button>
+          </div>
+          <mat-checkbox [checked]="r.restock" (change)="setRestock(r, $event.checked)" [disabled]="r.qty === 0" class="rd-restock">
+            {{ r.restock ? 'Vuelve a bodega' : 'De baja' }}
+          </mat-checkbox>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="sv-skeleton" style="height: 140px"></div>
+  }
+
+  <div class="rd-reasons">
+    @for (r of reasons; track r) {
+      <button type="button" [class.is-active]="reason === r" (click)="pickReason(r)">{{ r }}</button>
+    }
+  </div>
+  <mat-form-field appearance="outline" class="rd-reason" subscriptSizing="dynamic">
+    <mat-label>Motivo</mat-label>
+    <input matInput [(ngModel)]="reason" maxlength="255" />
+  </mat-form-field>
+
+  @if (units() > 0) {
+    <div class="rd-sum">
+      <div>
+        <span>Valor devuelto</span>
+        <strong class="numeric">{{ total() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      </div>
+      <div>
+        <span>Se descuenta de la factura</span>
+        <strong class="numeric ok">{{ applied() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      </div>
+      @if (refund() > 0) {
+        <div class="is-refund">
+          <span>A devolverle a la tienda (ya había pagado)</span>
+          <strong class="numeric">{{ refund() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+        </div>
+      }
+      <div>
+        <span>Nuevo saldo</span>
+        <strong class="numeric">{{ invoice.balance - applied() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      </div>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="rd-error"><mat-icon>error_outline</mat-icon>{{ error() }}</div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancelar</button>
+  <button mat-flat-button class="new-button" (click)="save()" [disabled]="saving() || units() === 0">
+    {{ saving() ? 'Registrando…' : 'Registrar devolución' }}
+  </button>
+</mat-dialog-actions>

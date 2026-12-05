@@ -56,12 +56,21 @@ function newRequestId(): string {
               <li>
                 <div class="cd-line__main">
                   <strong>{{ l.product.name }}</strong>
+                  @let q = quoted(l.product.id);
                   <span class="numeric">
-                    {{ l.product.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} c/u
+                    {{ (q?.unitPrice ?? l.product.price) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} c/u
+                    @if (q && q.unitPrice < q.listPrice) {
+                      <s>{{ q.listPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</s>
+                    }
                     @if (!l.product.available) {
                       · <em class="cd-out">sin stock ahora</em>
                     }
                   </span>
+                  @if (q?.note) {
+                    <span class="cd-note"><mat-icon>local_offer</mat-icon>{{ q!.note }}</span>
+                  } @else if (q?.hint) {
+                    <span class="cd-hint"><mat-icon>tips_and_updates</mat-icon>{{ q!.hint }}</span>
+                  }
                 </div>
                 <div class="cd-stepper">
                   <button mat-icon-button (click)="cart.add(l.product, -1)" [attr.aria-label]="'Quitar uno de ' + l.product.name">
@@ -72,13 +81,25 @@ function newRequestId(): string {
                     <mat-icon>add</mat-icon>
                   </button>
                 </div>
-                <span class="cd-line__total numeric">{{ l.quantity * l.product.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+                <span class="cd-line__total numeric">{{ (quoted(l.product.id)?.subtotal ?? l.quantity * l.product.price) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
               </li>
             }
           </ul>
 
+          @if (cart.quote(); as q) {
+            @for (c of q.combos; track c.promotionId) {
+              <div class="cd-combo">
+                <mat-icon>redeem</mat-icon>
+                <span>{{ c.name }}{{ c.times > 1 ? ' ×' + c.times : '' }}</span>
+                <strong class="numeric">− {{ c.discount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+              </div>
+            }
+            @if (q.savings > 0) {
+              <p class="cd-savings"><mat-icon>savings</mat-icon>Te ahorras {{ q.savings | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} en este pedido</p>
+            }
+          }
           <div class="cd-total">
-            <span>Total aproximado</span>
+            <span>Total</span>
             <strong class="numeric">{{ cart.total() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
           </div>
 
@@ -127,6 +148,10 @@ export class CartDialog {
   protected readonly sent = signal<Order | null>(null);
   /** Same key for retries of this cart, so a flaky network never duplicates the order. */
   private requestId = newRequestId();
+
+  protected quoted(productId: number) {
+    return this.cart.quote()?.lines.find((l) => l.productId === productId) ?? null;
+  }
 
   protected readonly overCredit = computed(() => {
     const s = this.data.summary;

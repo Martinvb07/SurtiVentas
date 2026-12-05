@@ -1,0 +1,218 @@
+<div class="pp-page">
+  <header class="pp-head">
+    <div>
+      <h1>Precios y promociones</h1>
+      <p class="subtitle">Descuentos por volumen, combos y precios negociados con cada tienda. Se aplican solos en cada pedido.</p>
+    </div>
+    @if (isAdmin && tab() === 'promos') {
+      <div class="sv-head-actions">
+        <button mat-flat-button class="new-button" (click)="openPromotion(null)">
+          <mat-icon>add</mat-icon>
+          Nueva promoción
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="pp-tabs" role="tablist">
+    <button role="tab" [class.is-active]="tab() === 'promos'" (click)="tab.set('promos')">
+      <mat-icon>local_offer</mat-icon>
+      Promociones
+      @if (runningCount()) {
+        <span class="pp-badge">{{ runningCount() }}</span>
+      }
+    </button>
+    <button role="tab" [class.is-active]="tab() === 'prices'" (click)="tab.set('prices')">
+      <mat-icon>storefront</mat-icon>
+      Precios por tienda
+    </button>
+  </div>
+
+  @if (tab() === 'promos') {
+    @if (promotions(); as list) {
+      @if (list.length) {
+        <div class="pp-grid">
+          @for (p of list; track p.id) {
+            <article class="pp-card" [class.is-off]="!p.running">
+              <div class="pp-card__top">
+                <span class="pp-card__icon" [class.is-combo]="p.type === 'COMBO'">
+                  <mat-icon>{{ p.type === 'COMBO' ? 'redeem' : 'percent' }}</mat-icon>
+                </span>
+                <div class="pp-card__title">
+                  <strong>{{ p.name }}</strong>
+                  <span>{{ p.type === 'COMBO' ? 'Combo' : 'Descuento por volumen' }}</span>
+                </div>
+                <span class="pp-status" [attr.data-tone]="status(p).tone">{{ status(p).label }}</span>
+              </div>
+
+              @if (p.type === 'VOLUMEN') {
+                <div class="pp-card__deal">
+                  <span class="pp-big">−{{ p.discountPercent }}%</span>
+                  <span>
+                    en <strong>{{ p.productName }}</strong><br />
+                    llevando {{ p.minQuantity }} unidades o más
+                  </span>
+                </div>
+              } @else {
+                <ul class="pp-card__items">
+                  @for (i of p.items; track i.productId) {
+                    <li>
+                      <span class="numeric">{{ i.quantity }}×</span>
+                      {{ i.productName }}
+                    </li>
+                  }
+                </ul>
+                <div class="pp-card__deal">
+                  <span class="pp-big numeric">{{ p.comboPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+                  <span>
+                    <s class="numeric">{{ p.normalPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</s><br />
+                    ahorra {{ (p.normalPrice ?? 0) - (p.comboPrice ?? 0) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+                  </span>
+                </div>
+              }
+
+              <div class="pp-card__foot">
+                <span class="pp-dates">
+                  <mat-icon>event</mat-icon>
+                  @if (p.startsOn || p.endsOn) {
+                    {{ p.startsOn ? (p.startsOn | date: 'd MMM') : 'Desde ya' }} – {{ p.endsOn ? (p.endsOn | date: 'd MMM y') : 'sin fin' }}
+                  } @else {
+                    Sin fecha de fin
+                  }
+                </span>
+                @if (isAdmin) {
+                  <mat-slide-toggle [checked]="p.active" (change)="toggle(p, $event.checked)" [matTooltip]="p.active ? 'Pausar' : 'Activar'"></mat-slide-toggle>
+                  <button mat-icon-button [matMenuTriggerFor]="m" aria-label="Más opciones"><mat-icon>more_vert</mat-icon></button>
+                  <mat-menu #m="matMenu" xPosition="before">
+                    <button mat-menu-item (click)="openPromotion(p)"><mat-icon>edit</mat-icon>Editar</button>
+                    <button mat-menu-item (click)="remove(p)"><mat-icon>delete</mat-icon>Eliminar</button>
+                  </mat-menu>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <sv-empty
+          icon="local_offer"
+          title="Aún no hay promociones"
+          hint="Crea un descuento por volumen (ej. −8% llevando 12) o un combo (ej. detergente + jabón a precio fijo)."
+          [actionLabel]="isAdmin ? 'Nueva promoción' : undefined"
+          (action)="openPromotion(null)"
+        />
+      }
+    } @else {
+      <div class="pp-grid">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="sv-skeleton" style="height: 210px"></div>
+        }
+      </div>
+    }
+  } @else {
+    <div class="pp-prices">
+      <aside class="pp-stores">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-icon matPrefix>search</mat-icon>
+          <mat-label>Buscar tienda</mat-label>
+          <input matInput [ngModel]="customerQuery()" (ngModelChange)="customerQuery.set($event)" />
+        </mat-form-field>
+        <ul>
+          @for (c of filteredCustomers(); track c.id) {
+            <li>
+              <button [class.is-active]="c.id === customerId()" (click)="selectCustomer(c.id)">
+                <span>
+                  <strong>{{ c.storeName }}</strong>
+                  <small>{{ c.ownerName }}</small>
+                </span>
+                @if (counts()[c.id]) {
+                  <span class="pp-badge" [matTooltip]="counts()[c.id] + ' precios especiales'">{{ counts()[c.id] }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </aside>
+
+      <section class="pp-table">
+        @if (customer(); as c) {
+          <div class="pp-table__head">
+            <div>
+              <h2>{{ c.storeName }}</h2>
+              <span>Precios que solo esta tienda paga. Si hay una promoción mejor, se le da la promoción.</span>
+            </div>
+          </div>
+
+          @if (isAdmin) {
+            <div class="pp-add">
+              <mat-form-field appearance="outline" class="pp-add__product" subscriptSizing="dynamic">
+                <mat-label>Producto</mat-label>
+                <mat-select [value]="newProductId" (valueChange)="onProduct($event)">
+                  @for (p of products(); track p.id) {
+                    <mat-option [value]="p.id">{{ p.name }} · {{ p.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="pp-add__price" subscriptSizing="dynamic">
+                <mat-label>Precio especial</mat-label>
+                <span matTextPrefix>$&nbsp;</span>
+                <input matInput type="number" min="1" [(ngModel)]="newPrice" (keydown.enter)="addPrice()" />
+                @if (selectedProduct(); as sp) {
+                  @if (newPrice) {
+                    <span matTextSuffix class="pp-add__pct" [class.is-up]="pctOff(sp.price, newPrice) < 0">
+                      {{ pctOff(sp.price, newPrice) > 0 ? '−' : '+' }}{{ (pctOff(sp.price, newPrice) < 0 ? -pctOff(sp.price, newPrice) : pctOff(sp.price, newPrice)) | number: '1.0-1' }}%
+                    </span>
+                  }
+                }
+              </mat-form-field>
+              <button mat-flat-button class="new-button" (click)="addPrice()" [disabled]="!newProductId || !newPrice || savingPrice()">
+                <mat-icon>check</mat-icon>
+                Guardar
+              </button>
+            </div>
+          }
+
+          @if (prices(); as list) {
+            @if (list.length) {
+              <div class="pp-rows">
+                <div class="pp-row is-head">
+                  <span>Producto</span>
+                  <span class="r">Precio lista</span>
+                  <span class="r">Precio tienda</span>
+                  <span class="r">Descuento</span>
+                  <span></span>
+                </div>
+                @for (p of list; track p.productId) {
+                  <div class="pp-row">
+                    <span class="pp-row__name">
+                      <strong>{{ p.productName }}</strong>
+                      <small>{{ p.sku }}{{ p.unit ? ' · ' + p.unit : '' }}</small>
+                    </span>
+                    <span class="r numeric muted"><s>{{ p.listPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</s></span>
+                    <strong class="r numeric">{{ p.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+                    <span class="r">
+                      <span class="pp-off" [class.is-up]="p.discountPercent < 0">
+                        {{ p.discountPercent > 0 ? '−' : '+' }}{{ (p.discountPercent < 0 ? -p.discountPercent : p.discountPercent) | number: '1.0-1' }}%
+                      </span>
+                    </span>
+                    <span class="r">
+                      @if (isAdmin) {
+                        <button mat-icon-button (click)="editPrice(p)" matTooltip="Cambiar"><mat-icon>edit</mat-icon></button>
+                        <button mat-icon-button (click)="removePrice(p)" matTooltip="Quitar precio especial"><mat-icon>close</mat-icon></button>
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
+            } @else {
+              <sv-empty icon="sell" title="Esta tienda paga precio de lista" hint="Agrega arriba un producto con su precio negociado." [compact]="true" />
+            }
+          } @else {
+            <div class="sv-skeleton" style="height: 180px"></div>
+          }
+        } @else {
+          <sv-empty icon="storefront" title="Elige una tienda" hint="Verás y podrás cambiar los precios que tiene negociados." [compact]="true" />
+        }
+      </section>
+    </div>
+  }
+</div>

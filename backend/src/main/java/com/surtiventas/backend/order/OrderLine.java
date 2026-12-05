@@ -47,4 +47,12 @@ public class OrderLine {
 
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal subtotal;
+
+    /** The catalog price when the order was taken (unitPrice may be lower). */
+    @Column(name = "list_price", precision = 14, scale = 2)
+    private BigDecimal listPrice;
+
+    /** Why unitPrice differs from listPrice ("Precio especial", "Promo …"). */
+    @Column(name = "price_note", length = 160)
+    private String priceNote;
 }

@@ -17,6 +17,7 @@ public record InvoiceResponse(
         LocalDate dueDate,
         BigDecimal totalAmount,
         BigDecimal paidAmount,
+        BigDecimal creditedAmount,
         BigDecimal balance,
         InvoiceStatus status,
         boolean overdue,

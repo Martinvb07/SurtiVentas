@@ -23,6 +23,10 @@ export interface OrderLine {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  /** Catalog price when ordered; higher than unitPrice when a discount applied. */
+  listPrice: number | null;
+  /** Why the price is lower ("Precio especial", "Promo … (−8%)"). */
+  priceNote: string | null;
 }
 
 export interface Order {
@@ -40,6 +44,9 @@ export interface Order {
   assignedDriverId: number | null;
   assignedDriverName: string | null;
   totalAmount: number;
+  /** Combo discounts taken off the sum of the lines. */
+  discountAmount: number;
+  discountNote: string | null;
   lines: OrderLine[];
   createdAt: string;
   updatedAt: string;

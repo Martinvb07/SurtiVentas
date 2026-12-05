@@ -20,7 +20,7 @@ export interface StatementDialogData {
   selector: 'app-statement-dialog',
   imports: [CurrencyPipe, DatePipe, MatDialogModule, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './statement-dialog.html',
-  styleUrl: './aging.scss',
+  styleUrl: './statement-dialog.scss',
 })
 export class StatementDialog {
   protected readonly data = inject<StatementDialogData>(MAT_DIALOG_DATA);

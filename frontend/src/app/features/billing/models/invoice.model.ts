@@ -21,6 +21,8 @@ export interface Invoice {
   dueDate: string;
   totalAmount: number;
   paidAmount: number;
+  /** Value of returned goods (credit notes) taken off the balance. */
+  creditedAmount: number;
   balance: number;
   status: InvoiceStatus;
   overdue: boolean;
@@ -71,4 +73,49 @@ export interface PaymentReceipt {
   matched: boolean;
   uploadedByName: string | null;
   createdAt: string;
+}
+
+export interface ReturnableLine {
+  productId: number;
+  sku: string;
+  productName: string;
+  sold: number;
+  returned: number;
+  available: number;
+  /** Net price charged per unit: what each returned unit credits. */
+  unitPrice: number;
+}
+
+export interface CreditNoteLine {
+  productId: number;
+  sku: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+  restocked: boolean;
+}
+
+/** Goods a store returned against an invoice (nota crédito). */
+export interface CreditNote {
+  id: number;
+  noteNumber: string;
+  invoiceId: number;
+  invoiceNumber: string;
+  customerId: number;
+  customerName: string;
+  reason: string;
+  totalAmount: number;
+  /** Taken off the invoice balance. */
+  appliedAmount: number;
+  /** Exceeded the balance (already paid): to give back to the store. */
+  refundAmount: number;
+  createdByName: string;
+  createdAt: string;
+  lines: CreditNoteLine[];
+}
+
+export interface CreditNoteRequest {
+  reason: string;
+  lines: { productId: number; quantity: number; restock: boolean }[];
 }

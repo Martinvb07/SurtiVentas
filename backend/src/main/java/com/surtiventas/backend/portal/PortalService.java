@@ -13,6 +13,12 @@ import com.surtiventas.backend.order.OrderService;
 import com.surtiventas.backend.order.OrderStatus;
 import com.surtiventas.backend.portal.dto.CatalogProductResponse;
 import com.surtiventas.backend.portal.dto.PortalOrderRequest;
+import com.surtiventas.backend.pricing.PricingAdminService;
+import com.surtiventas.backend.pricing.PricingService;
+import com.surtiventas.backend.pricing.Promotion;
+import com.surtiventas.backend.pricing.PromotionType;
+import com.surtiventas.backend.pricing.dto.PromotionResponse;
+import com.surtiventas.backend.pricing.dto.Quote;
 import com.surtiventas.backend.product.Product;
 import com.surtiventas.backend.product.ProductRepository;
 import com.surtiventas.backend.product.ProductService;
@@ -55,6 +61,8 @@ public class PortalService {
     private final InvoiceService invoiceService;
     private final ProductService productService;
     private final ProductRepository productRepository;
+    private final PricingService pricingService;
+    private final PricingAdminService pricingAdminService;
 
     public PortalSummaryResponse summary(CustomUserDetails buyer) {
         Customer store = resolveStore(buyer);
@@ -80,6 +88,7 @@ public class PortalService {
                                                 boolean onlyUsual, Pageable pageable) {
         Customer store = resolveStore(buyer);
         Map<Long, Long> usual = usualQuantities(store.getId());
+        Pricing pricing = pricingFor(store);
         if (onlyUsual) {
             List<Product> products = usual.isEmpty() ? List.of()
                     : productRepository.findAllById(usual.keySet()).stream()
@@ -90,10 +99,10 @@ public class PortalService {
                     .toList();
             int from = (int) Math.min(pageable.getOffset(), products.size());
             int to = Math.min(from + pageable.getPageSize(), products.size());
-            return new PageImpl<>(products.subList(from, to).stream().map(p -> toCatalog(p, usual)).toList(),
+            return new PageImpl<>(products.subList(from, to).stream().map(p -> toCatalog(p, usual, pricing)).toList(),
                     pageable, products.size());
         }
-        return productService.search(categoryId, true, null, search, pageable).map(p -> toCatalog(p, usual));
+        return productService.search(categoryId, true, null, search, pageable).map(p -> toCatalog(p, usual, pricing));
     }
 
     @Transactional
@@ -138,7 +147,38 @@ public class PortalService {
         return p.getName().toLowerCase(Locale.ROOT).contains(q) || p.getSku().toLowerCase(Locale.ROOT).contains(q);
     }
 
-    private static CatalogProductResponse toCatalog(Product p, Map<Long, Long> usual) {
+    /** The store's special prices and the volume promos running today. */
+    private record Pricing(Map<Long, BigDecimal> special, Map<Long, Promotion> volume) {
+    }
+
+    private Pricing pricingFor(Customer store) {
+        Map<Long, Promotion> volume = new HashMap<>();
+        for (Promotion p : pricingService.runningPromotions()) {
+            if (p.getType() == PromotionType.VOLUMEN && p.getProduct() != null) {
+                volume.merge(p.getProduct().getId(), p, (a, b) -> a.getMinQuantity() <= b.getMinQuantity() ? a : b);
+            }
+        }
+        return new Pricing(pricingService.specialPrices(store.getId()), volume);
+    }
+
+    /** Prices the cart exactly as the order will be priced. */
+    public Quote quote(CustomUserDetails buyer, List<OrderLineRequest> lines) {
+        return pricingService.quote(resolveStore(buyer).getId(), lines);
+    }
+
+    /** Combos running today, so the store can see them in the catalog. */
+    public List<PromotionResponse> runningCombos() {
+        return pricingAdminService.promotions(true).stream()
+                .filter(p -> p.type() == PromotionType.COMBO)
+                .toList();
+    }
+
+    private static CatalogProductResponse toCatalog(Product p, Map<Long, Long> usual, Pricing pricing) {
+        BigDecimal special = pricing.special().get(p.getId());
+        BigDecimal price = special != null && special.compareTo(p.getPrice()) < 0 ? special : p.getPrice();
+        Promotion v = pricing.volume().get(p.getId());
+        String promo = v == null ? null
+                : "−" + v.getDiscountPercent().stripTrailingZeros().toPlainString() + "% desde " + v.getMinQuantity() + " und";
         return new CatalogProductResponse(
                 p.getId(),
                 p.getSku(),
@@ -147,7 +187,9 @@ public class PortalService {
                 p.getCategory() != null ? p.getCategory().getId() : null,
                 p.getCategory() != null ? p.getCategory().getName() : null,
                 p.getUnitOfMeasure() != null ? p.getUnitOfMeasure().getAbbreviation() : null,
+                price,
                 p.getPrice(),
+                promo,
                 p.getStock() != null && p.getStock() > 0,
                 usual.getOrDefault(p.getId(), 0L));
     }

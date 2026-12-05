@@ -50,8 +50,22 @@
           </mat-form-field>
 
           <div class="line-subtotal">
-            <span class="unit-price">{{ unitPriceFor(i) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} c/u</span>
+            <span class="unit-price">
+              @if (quoted(i); as q) {
+                @if (q.unitPrice < q.listPrice) {
+                  <s>{{ q.listPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</s>
+                }
+              }
+              {{ unitPriceFor(i) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} c/u
+            </span>
             <span class="subtotal numeric">{{ subtotalFor(i) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+            @if (quoted(i); as q) {
+              @if (q.note) {
+                <span class="price-note"><mat-icon>sell</mat-icon>{{ q.note }}</span>
+              } @else if (q.hint) {
+                <span class="price-hint"><mat-icon>tips_and_updates</mat-icon>{{ q.hint }}</span>
+              }
+            }
           </div>
 
           <button mat-icon-button type="button" (click)="removeLine(i)" [disabled]="lines.length === 1" aria-label="Quitar línea">
@@ -61,7 +75,21 @@
       }
     </div>
 
+    @if (quote(); as q) {
+      @for (c of q.combos; track c.promotionId) {
+        <div class="combo-row">
+          <mat-icon>redeem</mat-icon>
+          <span>{{ c.name }}{{ c.times > 1 ? ' ×' + c.times : '' }}</span>
+          <strong class="numeric">− {{ c.discount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+        </div>
+      }
+    }
     <div class="total-row">
+      @if (quote(); as q) {
+        @if (q.savings > 0) {
+          <span class="savings">La tienda ahorra {{ q.savings | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+        }
+      }
       Total: <strong class="numeric">{{ total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
     </div>
   </mat-dialog-content>

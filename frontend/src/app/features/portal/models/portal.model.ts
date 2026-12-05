@@ -24,7 +24,12 @@ export interface CatalogProduct {
   categoryId: number | null;
   categoryName: string | null;
   unit: string | null;
+  /** What this store pays (its special price when it has one). */
   price: number;
+  /** General list price; higher than price when the store has a special one. */
+  listPrice: number;
+  /** Volume promo for this product, e.g. "−10% desde 12 und". */
+  promo: string | null;
   available: boolean;
   /** Units bought in the last 90 days (0 = never). */
   usualQuantity: number;

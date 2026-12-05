@@ -71,6 +71,11 @@ public class Invoice {
     @Builder.Default
     private BigDecimal paidAmount = BigDecimal.ZERO;
 
+    /** Value of the goods returned (credit notes) applied to this invoice. */
+    @Column(name = "credited_amount", nullable = false, precision = 14, scale = 2)
+    @Builder.Default
+    private BigDecimal creditedAmount = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @Builder.Default
@@ -94,7 +99,7 @@ public class Invoice {
     private Instant updatedAt;
 
     public BigDecimal getBalance() {
-        return totalAmount.subtract(paidAmount);
+        return totalAmount.subtract(paidAmount).subtract(creditedAmount);
     }
 
     public boolean isOverdue() {

@@ -9,6 +9,8 @@ public record OrderLineResponse(
         String productName,
         Integer quantity,
         BigDecimal unitPrice,
-        BigDecimal subtotal
+        BigDecimal subtotal,
+        BigDecimal listPrice,
+        String priceNote
 ) {
 }

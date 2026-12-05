@@ -1,27 +1,27 @@
 <h2 mat-dialog-title class="sv-dialog-title-row">
-  <span>Factura {{ data.invoice.invoiceNumber }}</span>
-  <sv-status kind="invoice" [value]="data.invoice.overdue && data.invoice.status !== 'PAGADA' ? 'VENCIDA' : data.invoice.status" />
+  <span>Factura {{ inv().invoiceNumber }}</span>
+  <sv-status kind="invoice" [value]="inv().overdue && inv().status !== 'PAGADA' ? 'VENCIDA' : inv().status" />
 </h2>
 
 <mat-dialog-content>
   <div class="grid">
     <div class="field">
       <span class="label">Tienda</span>
-      <span class="value">{{ data.invoice.customerName }}</span>
+      <span class="value">{{ inv().customerName }}</span>
     </div>
     <div class="field">
       <span class="label">Pedido</span>
-      <span class="value">{{ data.invoice.orderNumber }}</span>
+      <span class="value">{{ inv().orderNumber }}</span>
     </div>
     <div class="field">
       <span class="label">Emitida</span>
-      <span class="value">{{ data.invoice.issuedAt | date: 'dd/MM/yyyy' }}</span>
+      <span class="value">{{ inv().issuedAt | date: 'dd/MM/yyyy' }}</span>
     </div>
     <div class="field">
       <span class="label">Vence</span>
-      <span class="value" [class.overdue]="data.invoice.overdue">
-        {{ data.invoice.dueDate | date: 'dd/MM/yyyy' }}
-        @if (data.invoice.overdue) {
+      <span class="value" [class.overdue]="inv().overdue">
+        {{ inv().dueDate | date: 'dd/MM/yyyy' }}
+        @if (inv().overdue) {
           <span class="tag">Vencida</span>
         }
       </span>
@@ -31,22 +31,28 @@
   <div class="amounts">
     <div class="amount">
       <span class="label">Total</span>
-      <span class="value numeric">{{ data.invoice.totalAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+      <span class="value numeric">{{ inv().totalAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
     </div>
     <div class="amount">
       <span class="label">Pagado</span>
-      <span class="value numeric ok">{{ data.invoice.paidAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+      <span class="value numeric ok">{{ inv().paidAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
     </div>
+    @if (inv().creditedAmount > 0) {
+      <div class="amount">
+        <span class="label">Devoluciones</span>
+        <span class="value numeric ok">{{ inv().creditedAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+      </div>
+    }
     <div class="amount">
       <span class="label">Saldo</span>
-      <span class="value numeric due">{{ data.invoice.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+      <span class="value numeric due">{{ inv().balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
     </div>
   </div>
 
   <h3 class="section">Abonos</h3>
-  @if (data.invoice.payments.length) {
+  @if (inv().payments.length) {
     <ul class="payments">
-      @for (p of data.invoice.payments; track p.id) {
+      @for (p of inv().payments; track p.id) {
         <li class="payment">
           <div class="payment-row">
             <div class="payment-main">
@@ -108,8 +114,41 @@
   }
 </mat-dialog-content>
 
+@if (creditNotes().length) {
+  <mat-dialog-content class="cn-wrap">
+    <h3 class="section">Devoluciones</h3>
+    <ul class="cn-list">
+      @for (n of creditNotes(); track n.id) {
+        <li>
+          <mat-icon>assignment_return</mat-icon>
+          <div>
+            <strong>{{ n.noteNumber }}</strong>
+            <span>{{ n.reason }} · {{ n.createdAt | date: 'dd/MM/yyyy' }} · {{ n.createdByName }}</span>
+            <span class="cn-items">
+              @for (l of n.lines; track l.productId; let last = $last) {
+                {{ l.quantity }} {{ l.productName }}{{ l.restocked ? '' : ' (de baja)' }}{{ last ? '' : ', ' }}
+              }
+            </span>
+            @if (n.refundAmount > 0) {
+              <span class="cn-refund">A devolver a la tienda: {{ n.refundAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+            }
+          </div>
+          <strong class="numeric">− {{ n.totalAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+          <button mat-icon-button (click)="creditNotePdf(n)" matTooltip="Nota crédito en PDF"><mat-icon>picture_as_pdf</mat-icon></button>
+        </li>
+      }
+    </ul>
+  </mat-dialog-content>
+}
+
 <mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close>Cerrar</button>
+  <button mat-button (click)="close()">Cerrar</button>
+  @if (canScan()) {
+    <button mat-stroked-button (click)="registerReturn()">
+      <mat-icon>assignment_return</mat-icon>
+      Devolución
+    </button>
+  }
   <button mat-flat-button class="sv-cta" (click)="print()" [disabled]="printing()">
     <mat-icon>print</mat-icon>
     {{ printing() ? 'Preparando…' : 'Imprimir / PDF' }}

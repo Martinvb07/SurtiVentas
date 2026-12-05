@@ -57,6 +57,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/commissions/commissions.routes').then((m) => m.COMMISSIONS_ROUTES),
       },
       {
+        path: 'pricing',
+        loadChildren: () => import('./features/pricing/pricing.routes').then((m) => m.PRICING_ROUTES),
+      },
+      {
         path: 'replenishment',
         loadChildren: () => import('./features/replenishment/replenishment.routes').then((m) => m.REPLENISHMENT_ROUTES),
       },

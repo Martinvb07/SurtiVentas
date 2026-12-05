@@ -92,6 +92,14 @@ public class Order {
     @Builder.Default
     private BigDecimal totalAmount = BigDecimal.ZERO;
 
+    /** Combo discounts taken off the sum of the lines. */
+    @Column(name = "discount_amount", nullable = false, precision = 14, scale = 2)
+    @Builder.Default
+    private BigDecimal discountAmount = BigDecimal.ZERO;
+
+    @Column(name = "discount_note", length = 255)
+    private String discountNote;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     @Builder.Default

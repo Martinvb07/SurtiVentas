@@ -1,0 +1,130 @@
+<h2 mat-dialog-title>{{ data.promotion ? 'Editar promoción' : 'Nueva promoción' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()">
+  <mat-dialog-content class="pd">
+    <mat-button-toggle-group formControlName="type" class="pd-type" [hideSingleSelectionIndicator]="true">
+      <mat-button-toggle value="VOLUMEN">
+        <mat-icon>percent</mat-icon>
+        <span>
+          <strong>Descuento por volumen</strong>
+          <small>Lleva N unidades y paga menos</small>
+        </span>
+      </mat-button-toggle>
+      <mat-button-toggle value="COMBO">
+        <mat-icon>redeem</mat-icon>
+        <span>
+          <strong>Combo</strong>
+          <small>Varios productos a precio fijo</small>
+        </span>
+      </mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre de la promoción</mat-label>
+      <input matInput formControlName="name" [placeholder]="type() === 'COMBO' ? 'Combo aseo' : 'Arroz por bulto'" />
+    </mat-form-field>
+
+    @if (type() === 'VOLUMEN') {
+      <mat-form-field appearance="outline">
+        <mat-label>Producto</mat-label>
+        <mat-select formControlName="productId">
+          @for (p of data.products; track p.id) {
+            <mat-option [value]="p.id">{{ p.name }} · {{ p.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="pd-row">
+        <mat-form-field appearance="outline">
+          <mat-label>Desde (unidades)</mat-label>
+          <input matInput type="number" min="2" formControlName="minQuantity" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Descuento</mat-label>
+          <input matInput type="number" min="1" max="90" formControlName="discountPercent" />
+          <span matTextSuffix>%</span>
+        </mat-form-field>
+      </div>
+      @if (volumePreview(); as v) {
+        <div class="pd-preview">
+          <mat-icon>sell</mat-icon>
+          <span>
+            Comprando {{ form.value.minQuantity }} o más, cada unidad queda en
+            <strong class="numeric">{{ v.net | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+            <s class="numeric">{{ v.list | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</s>
+          </span>
+        </div>
+      }
+    } @else {
+      <div class="pd-items" formArrayName="items">
+        @for (it of items.controls; track it; let i = $index) {
+          <div class="pd-item" [formGroupName]="i">
+            <mat-form-field appearance="outline" class="pd-item__product">
+              <mat-label>Producto {{ i + 1 }}</mat-label>
+              <mat-select formControlName="productId">
+                @for (p of data.products; track p.id) {
+                  <mat-option [value]="p.id">{{ p.name }} · {{ p.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="pd-item__qty">
+              <mat-label>Cant.</mat-label>
+              <input matInput type="number" min="1" formControlName="quantity" />
+            </mat-form-field>
+            <button mat-icon-button type="button" (click)="removeItem(i)" [disabled]="items.length <= 2" aria-label="Quitar">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+        <button mat-button type="button" (click)="addItem()"><mat-icon>add</mat-icon>Agregar producto</button>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>Precio del combo</mat-label>
+        <span matTextPrefix>$&nbsp;</span>
+        <input matInput type="number" min="1" formControlName="comboPrice" />
+      </mat-form-field>
+      @if (comboPreview().normal > 0) {
+        <div class="pd-preview" [class.is-bad]="comboPreview().combo > 0 && comboPreview().saving <= 0">
+          <mat-icon>{{ comboPreview().combo > 0 && comboPreview().saving <= 0 ? 'error_outline' : 'redeem' }}</mat-icon>
+          <span>
+            Por separado cuesta <strong class="numeric">{{ comboPreview().normal | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+            @if (comboPreview().combo > 0) {
+              @if (comboPreview().saving > 0) {
+                · la tienda ahorra
+                <strong class="numeric">{{ comboPreview().saving | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+                ({{ comboPreview().pct }}%)
+              } @else {
+                · el combo debe costar menos que eso
+              }
+            }
+          </span>
+        </div>
+      }
+    }
+
+    <div class="pd-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Empieza (opcional)</mat-label>
+        <input matInput [matDatepicker]="from" formControlName="startsOn" />
+        <mat-datepicker-toggle matIconSuffix [for]="from"></mat-datepicker-toggle>
+        <mat-datepicker #from></mat-datepicker>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Termina (opcional)</mat-label>
+        <input matInput [matDatepicker]="to" formControlName="endsOn" />
+        <mat-datepicker-toggle matIconSuffix [for]="to"></mat-datepicker-toggle>
+        <mat-datepicker #to></mat-datepicker>
+      </mat-form-field>
+    </div>
+
+    @if (error()) {
+      <div class="pd-error"><mat-icon>error_outline</mat-icon>{{ error() }}</div>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancelar</button>
+    <button mat-flat-button class="new-button" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </mat-dialog-actions>
+</form>
