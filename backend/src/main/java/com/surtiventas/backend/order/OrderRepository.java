@@ -132,4 +132,11 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
 
     @Query("select o from Order o join fetch o.customer where o.status in :statuses order by o.updatedAt asc")
     List<Order> findByStatusInFetchCustomer(@Param("statuses") Collection<OrderStatus> statuses, Pageable pageable);
+
+    // ---- Driver route (entregas) ----
+
+    @Query("select o from Order o join fetch o.customer " +
+            "where o.status = com.surtiventas.backend.order.OrderStatus.ASIGNADO_RUTA " +
+            "and (:driverId is null or o.assignedDriver.id = :driverId) order by o.updatedAt")
+    List<Order> findOnRoute(@Param("driverId") Long driverId);
 }

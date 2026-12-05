@@ -13,6 +13,8 @@ const date = (iso: string | null | undefined) =>
 
 const METHODS: Record<string, string> = {
   EFECTIVO: 'Efectivo',
+  NEQUI: 'Nequi',
+  DAVIPLATA: 'Daviplata',
   TRANSFERENCIA: 'Transferencia',
   TARJETA: 'Tarjeta',
   OTRO: 'Otro',

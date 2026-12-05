@@ -1,0 +1,163 @@
+@if (done(); as r) {
+  <div class="dd-done">
+    <div class="dd-done__icon"><mat-icon>task_alt</mat-icon></div>
+    <h2>¡Entregado!</h2>
+    <p class="dd-done__store">{{ data.stop.customerName }} · <span class="numeric">{{ r.orderNumber }}</span></p>
+    @if (r.collected > 0 && r.method) {
+      <div class="dd-done__pill" [style.--c]="look[r.method].color">
+        <mat-icon>{{ look[r.method].icon }}</mat-icon>
+        Cobraste <strong class="numeric">{{ r.collected | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong> en {{ look[r.method].label }}
+      </div>
+    }
+    @if (r.pendingBalance > 0) {
+      <p class="dd-done__pending">Queda en cartera: <strong class="numeric">{{ r.pendingBalance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></p>
+    } @else {
+      <p class="dd-done__pending is-ok">La factura quedó pagada.</p>
+    }
+    <button mat-flat-button class="new-button" (click)="close()">Siguiente entrega</button>
+  </div>
+} @else {
+  <div class="dd-head">
+    <div>
+      <span class="dd-head__num numeric">{{ data.stop.orderNumber }}</span>
+      <h2>{{ data.stop.customerName }}</h2>
+      @if (data.stop.address) {
+        <span class="dd-head__addr"><mat-icon>location_on</mat-icon>{{ data.stop.address }}</span>
+      }
+    </div>
+    <div class="dd-head__due">
+      <span>A cobrar</span>
+      <strong class="numeric">{{ data.stop.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+    </div>
+  </div>
+
+  <mat-dialog-content class="dd-body">
+    <!-- 1. Payment -->
+    <section class="dd-sec">
+      <h3><span class="dd-step">1</span>¿Cómo pagó?</h3>
+      <div class="dd-methods" role="radiogroup">
+        @for (c of choices; track c) {
+          <button
+            type="button"
+            role="radio"
+            class="dd-method"
+            [class.is-on]="pay() === c"
+            [attr.aria-checked]="pay() === c"
+            [style.--c]="color(c)"
+            (click)="choose(c)"
+          >
+            <mat-icon>{{ icon(c) }}</mat-icon>
+            <span>{{ label(c) }}</span>
+          </button>
+        }
+      </div>
+
+      @if (isCredit()) {
+        <p class="dd-msg is-warn">
+          <mat-icon>schedule</mat-icon>
+          <span>No recibes dinero. Los {{ data.stop.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} quedan en la cartera de la tienda.</span>
+        </p>
+      } @else {
+        <div class="dd-amount">
+          @if (partial()) {
+            <label class="dd-field">
+              <span>Valor que pagó</span>
+              <input type="number" inputmode="numeric" min="0" [max]="data.stop.balance" [(ngModel)]="amount" />
+            </label>
+          } @else {
+            <div class="dd-amount__full">
+              <span>Pagó todo</span>
+              <strong class="numeric">{{ data.stop.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+            </div>
+          }
+          <button type="button" class="dd-link" (click)="togglePartial()">
+            {{ partial() ? 'Pagó todo' : 'Pagó solo una parte' }}
+          </button>
+        </div>
+        @if (amountError(); as e) {
+          <p class="dd-field-error">{{ e }}</p>
+        }
+        @if (pay() === 'EFECTIVO') {
+          <label class="dd-field">
+            <span>¿Con cuánto pagó? <small>(opcional, para las vueltas)</small></span>
+            <input type="number" inputmode="numeric" min="0" [(ngModel)]="tendered" placeholder="Ej: 200000" />
+          </label>
+          @if (change(); as c) {
+            @if (c >= 0) {
+              <p class="dd-change">Vueltas: <strong class="numeric">{{ c | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></p>
+            }
+          }
+        }
+        @if (isDigital()) {
+          <label class="dd-field">
+            <span>Referencia o comprobante <small>(opcional)</small></span>
+            <input type="text" [(ngModel)]="reference" placeholder="Ej: M12345678" />
+          </label>
+        }
+      }
+    </section>
+
+    <!-- 2. Who received -->
+    <section class="dd-sec">
+      <h3><span class="dd-step">2</span>¿Quién recibió?</h3>
+      <label class="dd-field">
+        <span>Nombre</span>
+        <input type="text" [(ngModel)]="receiver" placeholder="Nombre de quien recibe" autocomplete="off" />
+      </label>
+    </section>
+
+    <!-- 3. Proof -->
+    <section class="dd-sec">
+      <h3><span class="dd-step">3</span>Prueba de entrega</h3>
+      <div class="dd-photo">
+        @if (photoUrl(); as url) {
+          <div class="dd-photo__preview">
+            <img [src]="url" alt="Foto de la entrega" />
+            <button type="button" (click)="removePhoto()" aria-label="Quitar foto"><mat-icon>close</mat-icon></button>
+          </div>
+        } @else {
+          <label class="dd-photo__take">
+            <input type="file" accept="image/*" capture="environment" (change)="onPhoto($event)" hidden />
+            <mat-icon>add_a_photo</mat-icon>
+            <span>Tomar foto del pedido entregado</span>
+          </label>
+        }
+      </div>
+
+      <span class="dd-sub">Firma de quien recibe</span>
+      <sv-signature-pad (changed)="signed.set($event)" />
+
+      <div class="dd-gps" [class]="'is-' + gps().state">
+        @switch (gps().state) {
+          @case ('buscando') {
+            <mat-icon>location_searching</mat-icon><span>Buscando tu ubicación…</span>
+          }
+          @case ('ok') {
+            <mat-icon>my_location</mat-icon><span>Ubicación guardada (±{{ gps().accuracy }} m)</span>
+          }
+          @default {
+            <mat-icon>wrong_location</mat-icon><span>Sin ubicación</span>
+            <button type="button" class="dd-link" (click)="locate()">Reintentar</button>
+          }
+        }
+      </div>
+
+      <label class="dd-field">
+        <span>Nota <small>(opcional)</small></span>
+        <input type="text" [(ngModel)]="note" placeholder="Ej: Se dejó en la bodega de atrás" />
+      </label>
+    </section>
+
+    @if (error()) {
+      <p class="dd-msg is-error"><mat-icon>error_outline</mat-icon><span>{{ error() }}</span></p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="dd-actions">
+    <button mat-button mat-dialog-close>Cancelar</button>
+    <button mat-flat-button class="new-button dd-confirm" (click)="confirm()" [disabled]="sending() || !!amountError()">
+      <mat-icon>check_circle</mat-icon>
+      {{ sending() ? 'Guardando…' : 'Confirmar entrega' }}
+    </button>
+  </mat-dialog-actions>
+}

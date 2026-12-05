@@ -35,6 +35,7 @@ const TABS: Record<Role, Tab[]> = {
     { label: 'Inicio', icon: 'space_dashboard', route: '/app' },
     { label: 'Entregas', icon: 'directions_car', route: '/app/logistics/deliveries' },
     { label: 'Mapa', icon: 'map', route: '/app/logistics/map' },
+    { label: 'Mi caja', icon: 'account_balance_wallet', route: '/app/logistics/cash' },
   ],
   [Role.FACTURADOR]: [
     { label: 'Inicio', icon: 'space_dashboard', route: '/app' },

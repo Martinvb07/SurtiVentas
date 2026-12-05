@@ -34,7 +34,7 @@ export class RegisterPaymentDialog {
   private readonly dialogRef = inject(MatDialogRef<RegisterPaymentDialog>);
   protected readonly data = inject<RegisterPaymentDialogData>(MAT_DIALOG_DATA);
 
-  protected readonly methods: PaymentMethod[] = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'OTRO'];
+  protected readonly methods: PaymentMethod[] = ['EFECTIVO', 'NEQUI', 'DAVIPLATA', 'TRANSFERENCIA', 'TARJETA', 'OTRO'];
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 

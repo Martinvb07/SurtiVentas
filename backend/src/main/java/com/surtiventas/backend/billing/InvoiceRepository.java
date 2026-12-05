@@ -13,6 +13,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
 
     boolean existsByOrderId(Long orderId);
 
+    Optional<Invoice> findByOrderId(Long orderId);
+
     // ---- Buyer portal (account statement) ----
 
     long countByCustomerIdAndStatusNot(Long customerId, InvoiceStatus status);

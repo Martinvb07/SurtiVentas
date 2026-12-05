@@ -51,8 +51,9 @@ public class OrderStateMachine {
         // *_ -> CANCELADO transitions are admin-only (ADMINISTRADOR bypass).
         allowRoles(OrderStatus.ASIGNADO_RUTA, OrderStatus.ENTREGADO, Role.CONDUCTOR);
         allowRoles(OrderStatus.ASIGNADO_RUTA, OrderStatus.NOVEDAD, Role.CONDUCTOR);
-        allowRoles(OrderStatus.ENTREGADO, OrderStatus.PAGADO, Role.FACTURADOR);
-        allowRoles(OrderStatus.ENTREGADO, OrderStatus.CARTERA_PENDIENTE, Role.FACTURADOR);
+        allowRoles(OrderStatus.ENTREGADO, OrderStatus.PAGADO, Role.FACTURADOR, Role.CONDUCTOR);
+        // The driver settles the delivery at the door: paid on the spot or on credit.
+        allowRoles(OrderStatus.ENTREGADO, OrderStatus.CARTERA_PENDIENTE, Role.FACTURADOR, Role.CONDUCTOR);
         allowRoles(OrderStatus.CARTERA_PENDIENTE, OrderStatus.PAGADO, Role.FACTURADOR);
     }
 

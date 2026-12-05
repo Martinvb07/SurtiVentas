@@ -1,0 +1,71 @@
+<div class="cash-page">
+  <header class="cash-head">
+    <h1>Cierres de caja</h1>
+    <p class="subtitle">Lo que cobraron los conductores en la ruta. Cuenta el efectivo y márcalo como recibido.</p>
+  </header>
+
+  <div class="cca-kpis">
+    <div>
+      <mat-icon>payments</mat-icon>
+      <span><small>Efectivo por recibir</small><strong class="numeric">{{ pendingCash() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></span>
+    </div>
+    <div>
+      <mat-icon>account_balance_wallet</mat-icon>
+      <span><small>Cobrado en la lista</small><strong class="numeric">{{ collected() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></span>
+    </div>
+    <div [class.is-bad]="shortfall() > 0">
+      <mat-icon>trending_down</mat-icon>
+      <span><small>Faltantes</small><strong class="numeric">{{ shortfall() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></span>
+    </div>
+  </div>
+
+  <div class="cca-chips" role="tablist">
+    @for (f of filters; track f.value) {
+      <button type="button" role="tab" class="cca-chip" [class.is-active]="filter() === f.value" (click)="filter.set(f.value)">
+        {{ f.label }}
+      </button>
+    }
+  </div>
+
+  @if (loading() && !closes().length) {
+    <div class="sv-skeleton" style="height: 200px; border-radius: 16px"></div>
+  } @else if (!closes().length) {
+    <sv-empty
+      icon="price_check"
+      [title]="filter() === 'PENDIENTE' ? 'No hay cierres por recibir' : 'No hay cierres en estas fechas'"
+      hint="Cuando un conductor cierre su caja aparecerá aquí al instante."
+    />
+  } @else {
+    <div class="cca-list">
+      @for (c of closes(); track c.id; let i = $index) {
+        <button type="button" class="cca-row" (click)="open(c)" [style.animation-delay.ms]="i * 30">
+          <span class="cca-avatar">{{ c.driverName.charAt(0) }}</span>
+          <span class="cca-who">
+            <strong>{{ c.driverName }}</strong>
+            <small>{{ c.closeDate | date: "EEE d 'de' MMM" }} · {{ c.createdAt | date: 'h:mm a' }} · {{ c.paymentsCount }} cobros</small>
+          </span>
+          <span class="cca-num is-total">
+            <small>Total</small>
+            <strong class="numeric">{{ c.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+          </span>
+          <span class="cca-num">
+            <small>Efectivo</small>
+            <strong class="numeric">{{ c.declaredCash | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+          </span>
+          <span class="cca-num" [class.is-bad]="c.difference < 0" [class.is-good]="c.difference > 0">
+            <small>{{ c.difference < 0 ? 'Faltante' : c.difference > 0 ? 'Sobrante' : 'Cuadre' }}</small>
+            <strong class="numeric">
+              @if (c.difference === 0) {
+                <mat-icon>check</mat-icon>
+              } @else {
+                {{ (c.difference < 0 ? -c.difference : c.difference) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+              }
+            </strong>
+          </span>
+          <span class="cc-badge" [class.is-ok]="c.status === 'RECIBIDO'">{{ c.status === 'RECIBIDO' ? 'Recibido' : 'Por recibir' }}</span>
+          <mat-icon class="cca-go">chevron_right</mat-icon>
+        </button>
+      }
+    </div>
+  }
+</div>

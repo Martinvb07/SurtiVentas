@@ -1,6 +1,6 @@
 export type InvoiceStatus = 'PENDIENTE' | 'PARCIAL' | 'PAGADA';
 
-export type PaymentMethod = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'OTRO';
+export type PaymentMethod = 'EFECTIVO' | 'NEQUI' | 'DAVIPLATA' | 'TRANSFERENCIA' | 'TARJETA' | 'OTRO';
 
 export interface Payment {
   id: number;

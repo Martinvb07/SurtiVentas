@@ -1,42 +1,257 @@
 .deliveries-page {
-  padding: 24px 28px;
+  max-width: 860px;
+  padding: 24px 28px 32px;
 }
 
-.header {
+.dv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 18px;
 
   h1 {
+    margin: 0;
     font-size: 20px;
     font-weight: 800;
-    margin: 0;
     color: var(--sv-ink);
   }
 
   .subtitle {
     margin: 2px 0 0;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--sv-text-secondary);
   }
 }
 
-.table-wrapper {
-  background: var(--sv-surface);
-  border: 1px solid var(--sv-border);
-  border-radius: var(--sv-radius-lg);
-  overflow: hidden;
+.dv-cash {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #10233d, #1d4f86);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: var(--sv-shadow-md);
+  transition: transform var(--sv-dur) ease;
 
-  table {
-    width: 100%;
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  > mat-icon:first-child {
+    color: var(--sv-amber);
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  small {
+    font-size: 11px;
+    opacity: 0.8;
+  }
+
+  strong {
+    font-size: 16px;
   }
 }
 
-.numeric {
-  font-variant-numeric: tabular-nums;
+.dv-cash__go {
+  margin-left: auto;
+  opacity: 0.7;
 }
 
-.empty-state {
-  padding: 32px;
-  text-align: center;
-  color: var(--sv-text-muted);
+.dv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dv-card {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  animation: sv-pop 0.35s var(--sv-ease-out) both;
+
+  &.is-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+.dv-skel {
+  height: 18px;
+
+  &.short {
+    width: 60%;
+  }
+}
+
+.dv-card__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dv-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--sv-primary);
+  color: var(--sv-on-primary);
+  font-weight: 800;
+}
+
+.dv-card__who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--sv-ink);
+  }
+}
+
+.dv-addr {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 13px;
+  color: var(--sv-text-secondary);
+
+  mat-icon {
+    flex: none;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--sv-danger);
+  }
+}
+
+.dv-meta {
+  font-size: 12px;
+  color: var(--sv-text-muted);
+}
+
+.dv-due {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+
+  small {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--sv-text-muted);
+  }
+
+  strong {
+    font-size: 18px;
+    color: var(--sv-ink);
+
+    &.is-paid {
+      color: var(--sv-success);
+    }
+  }
+}
+
+.dv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+
+.dv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  color: var(--sv-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--sv-dur) ease, border-color var(--sv-dur) ease;
+
+  mat-icon {
+    font-size: 19px;
+    width: 19px;
+    height: 19px;
+  }
+
+  &:hover {
+    border-color: var(--sv-border-hover);
+    background: var(--sv-info-bg);
+  }
+
+  &.is-warn {
+    color: var(--sv-warning-ink);
+  }
+}
+
+.dv-deliver {
+  width: 100%;
+  height: 48px;
+  border-radius: 12px !important;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+@media (max-width: 639.98px) {
+  .deliveries-page {
+    padding: 16px 12px 24px;
+  }
+
+  .dv-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dv-actions {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .dv-btn {
+    flex-direction: column;
+    gap: 2px;
+    height: 56px;
+    padding: 0;
+    min-width: 0;
+    font-size: 11px;
+
+    mat-icon {
+      font-size: 22px;
+      width: 22px;
+      height: 22px;
+    }
+  }
 }

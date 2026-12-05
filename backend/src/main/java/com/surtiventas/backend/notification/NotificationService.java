@@ -78,6 +78,19 @@ public class NotificationService {
         messagingTemplate.convertAndSend("/topic/notifications." + Role.ADMINISTRADOR.name(), notification);
     }
 
+    /** A driver closed their cash for the day: the office must receive the money. */
+    public void onCashClosed(Long closeId, String driverName, java.math.BigDecimal total) {
+        NotificationMessage notification = new NotificationMessage(
+                "CIERRE_CAJA",
+                "Cierre de caja por recibir",
+                driverName + " cerró caja por $" + String.format(java.util.Locale.US, "%,.0f", total).replace(',', '.'),
+                null,
+                null,
+                Instant.now());
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.FACTURADOR.name(), notification);
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.ADMINISTRADOR.name(), notification);
+    }
+
     private void send(Role role, String title, Order order) {
         NotificationMessage notification = new NotificationMessage(
                 order.getStatus().name(),

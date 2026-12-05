@@ -54,6 +54,10 @@ public class Payment {
     @JoinColumn(name = "registered_by", nullable = false)
     private User registeredBy;
 
+    /** Set once the driver closes the day's cash with this payment in it. */
+    @Column(name = "cash_close_id")
+    private Long cashCloseId;
+
     @CreationTimestamp
     @Column(name = "paid_at", nullable = false, updatable = false)
     private Instant paidAt;

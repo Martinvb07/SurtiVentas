@@ -23,6 +23,8 @@ export function notificationLook(type: string): { icon: string; tone: 'info' | '
       return { icon: 'task_alt', tone: 'success' };
     case 'POR_CONFIRMAR':
       return { icon: 'storefront', tone: 'warning' };
+    case 'CIERRE_CAJA':
+      return { icon: 'price_check', tone: 'success' };
     case 'ASIGNADO_RUTA':
       return { icon: 'local_shipping', tone: 'info' };
     case 'FACTURADO':
@@ -36,6 +38,7 @@ export function notificationLook(type: string): { icon: string; tone: 'info' | '
 function targetRoute(n: AppNotification, role: Role | undefined): string {
   if (n.type.startsWith('STOCK_')) return '/app/catalog/products';
   if (n.type === 'POR_CONFIRMAR') return '/app/orders';
+  if (n.type === 'CIERRE_CAJA') return '/app/logistics/cash-closes';
   switch (role) {
     case Role.BODEGUERO:
       return '/app/logistics/warehouse';

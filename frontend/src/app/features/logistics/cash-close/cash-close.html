@@ -1,0 +1,126 @@
+<div class="cash-page">
+  <header class="cash-head">
+    <h1>Mi caja</h1>
+    <p class="subtitle">Lo que has cobrado en la ruta desde tu último cierre.</p>
+  </header>
+
+  @if (loading() && !open()) {
+    <div class="sv-skeleton" style="height: 160px; border-radius: 18px"></div>
+  } @else if (open(); as o) {
+    <section class="cash-hero">
+      <div class="cash-hero__total">
+        <small>Total cobrado</small>
+        <strong class="numeric">{{ o.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+        <span>{{ o.payments.length }} {{ o.payments.length === 1 ? 'cobro' : 'cobros' }}</span>
+      </div>
+      <div class="cash-hero__split">
+        <div>
+          <mat-icon>payments</mat-icon>
+          <span><small>Efectivo a entregar</small><strong class="numeric">{{ o.cashTotal | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></span>
+        </div>
+        <div>
+          <mat-icon>smartphone</mat-icon>
+          <span><small>Nequi, Daviplata y transferencias</small><strong class="numeric">{{ o.digitalTotal | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong></span>
+        </div>
+      </div>
+    </section>
+
+    @if (!o.payments.length) {
+      <sv-empty icon="savings" title="Aún no has cobrado nada" hint="Lo que cobres al entregar aparecerá aquí, listo para cerrar la caja." />
+    } @else {
+      <div class="cash-grid">
+        <section class="cash-card">
+          <h2>Cobros</h2>
+          <div class="cc-methods">
+            @for (m of o.byMethod; track m.method) {
+              <span class="cc-method" [style.--c]="look[m.method].color">
+                <mat-icon>{{ look[m.method].icon }}</mat-icon>
+                {{ look[m.method].label }} · {{ m.count }}
+                <strong class="numeric">{{ m.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+              </span>
+            }
+          </div>
+          <ul class="cc-lines">
+            @for (p of o.payments; track p.paymentId) {
+              <li>
+                <mat-icon [style.color]="look[p.method].color">{{ look[p.method].icon }}</mat-icon>
+                <div>
+                  <strong>{{ p.customerName }}</strong>
+                  <span class="numeric">{{ p.orderNumber }} · {{ look[p.method].label }}@if (p.reference) { · {{ p.reference }} } · {{ p.paidAt | date: 'h:mm a' }}</span>
+                </div>
+                <strong class="numeric">{{ p.amount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="cash-card cash-close">
+          <h2><mat-icon>lock</mat-icon>Cerrar caja</h2>
+          <label class="cc-field">
+            <span>¿Cuánto efectivo entregas?</span>
+            <input
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [ngModel]="declared()"
+              (ngModelChange)="onDeclared($event)"
+              placeholder="0"
+            />
+          </label>
+          @if (declared() !== null) {
+            @let diff = difference();
+            <div class="cash-diff" [class.is-bad]="diff < 0" [class.is-good]="diff > 0">
+              <mat-icon>{{ diff === 0 ? 'check_circle' : diff < 0 ? 'trending_down' : 'trending_up' }}</mat-icon>
+              @if (diff === 0) {
+                <span>El efectivo cuadra</span>
+              } @else {
+                <span>
+                  {{ diff < 0 ? 'Faltan' : 'Sobran' }}
+                  <strong class="numeric">{{ (diff < 0 ? -diff : diff) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+                </span>
+              }
+            </div>
+          }
+          <label class="cc-field">
+            <span>Nota <small>(opcional)</small></span>
+            <input type="text" [(ngModel)]="note" placeholder="Ej: Se dieron vueltas de más en Tienda X" />
+          </label>
+          @if (confirming()) {
+            <p class="cash-confirm">
+              <mat-icon>info</mat-icon>
+              Al cerrar, estos {{ o.payments.length }} cobros quedan en el cierre y la oficina debe recibir el efectivo.
+            </p>
+          }
+          <button
+            mat-flat-button
+            class="new-button cash-close__btn"
+            [class.is-confirm]="confirming()"
+            (click)="closeDay()"
+            [disabled]="saving() || declared() === null || declared()! < 0"
+          >
+            <mat-icon>{{ confirming() ? 'check' : 'lock' }}</mat-icon>
+            {{ saving() ? 'Cerrando…' : confirming() ? 'Sí, cerrar caja' : 'Cerrar caja' }}
+          </button>
+        </section>
+      </div>
+    }
+  }
+
+  @if (history().length) {
+    <section class="cash-card cash-history">
+      <h2>Cierres anteriores</h2>
+      <ul>
+        @for (c of history(); track c.id) {
+          <li (click)="openClose(c)" tabindex="0" (keydown.enter)="openClose(c)">
+            <div>
+              <strong>{{ c.closeDate | date: "EEE d 'de' MMM" }}</strong>
+              <span>{{ c.paymentsCount }} cobros · {{ c.createdAt | date: 'h:mm a' }}</span>
+            </div>
+            <strong class="numeric">{{ c.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+            <span class="cc-badge" [class.is-ok]="c.status === 'RECIBIDO'">{{ c.status === 'RECIBIDO' ? 'Recibido' : 'Por recibir' }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

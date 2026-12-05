@@ -90,6 +90,12 @@ export const NAV_SECTIONS: NavSection[] = [
         route: '/app/logistics/map',
         roles: [Role.CONDUCTOR],
       },
+      {
+        label: 'Mi caja',
+        icon: 'account_balance_wallet',
+        route: '/app/logistics/cash',
+        roles: [Role.CONDUCTOR],
+      },
     ],
   },
   {
@@ -105,6 +111,12 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Cartera y facturas',
         icon: 'account_balance_wallet',
         route: '/app/billing/invoices',
+        roles: [Role.ADMINISTRADOR, Role.FACTURADOR],
+      },
+      {
+        label: 'Cierres de caja',
+        icon: 'price_check',
+        route: '/app/logistics/cash-closes',
         roles: [Role.ADMINISTRADOR, Role.FACTURADOR],
       },
     ],

@@ -14,6 +14,16 @@ export const LOGISTICS_ROUTES: Routes = [
     canActivate: [roleGuard([Role.ADMINISTRADOR, Role.CONDUCTOR])],
   },
   {
+    path: 'cash',
+    loadComponent: () => import('./cash-close/cash-close').then((m) => m.CashClosePage),
+    canActivate: [roleGuard([Role.ADMINISTRADOR, Role.CONDUCTOR])],
+  },
+  {
+    path: 'cash-closes',
+    loadComponent: () => import('./cash-closes-admin/cash-closes-admin').then((m) => m.CashClosesAdmin),
+    canActivate: [roleGuard([Role.ADMINISTRADOR, Role.FACTURADOR])],
+  },
+  {
     path: 'route',
     loadComponent: () => import('./seller-route/seller-route').then((m) => m.SellerRoute),
     canActivate: [roleGuard([Role.ADMINISTRADOR, Role.VENDEDOR])],

@@ -33,6 +33,34 @@
     Total: <strong class="numeric">{{ data.order.totalAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
   </div>
 
+  @if (proof(); as p) {
+    <div class="section-label">Prueba de entrega</div>
+    <div class="proof">
+      <div class="proof__info">
+        <span><mat-icon>person</mat-icon>Recibió: <strong>{{ p.receivedByName ?? 'Sin nombre' }}</strong></span>
+        <span><mat-icon>local_shipping</mat-icon>{{ p.deliveredByName }} · {{ p.deliveredAt | date: "d MMM, h:mm a" }}</span>
+        @if (p.latitude !== null && p.longitude !== null) {
+          <a [href]="mapUrl(p)" target="_blank" rel="noopener">
+            <mat-icon>my_location</mat-icon>Ver dónde se entregó (±{{ p.accuracyMeters ?? '?' }} m)
+          </a>
+        } @else {
+          <span class="proof__muted"><mat-icon>wrong_location</mat-icon>Sin ubicación</span>
+        }
+        @if (p.note) {
+          <span><mat-icon>chat</mat-icon>{{ p.note }}</span>
+        }
+      </div>
+      <div class="proof__media">
+        @if (photoUrl(); as url) {
+          <a [href]="url" target="_blank" rel="noopener" class="proof__photo"><img [src]="url" alt="Foto de la entrega" /></a>
+        }
+        @if (signatureUrl(); as url) {
+          <div class="proof__sig"><img [src]="url" alt="Firma de quien recibió" /><small>Firma</small></div>
+        }
+      </div>
+    </div>
+  }
+
   <div class="section-label">Historial</div>
   <div class="sv-timeline">
     @for (entry of history(); track entry.id; let last = $last) {
