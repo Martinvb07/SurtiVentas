@@ -1,9 +1,20 @@
-<div class="shell">
+<div
+  class="shell"
+  [class.is-compact]="layout.compact()"
+  [class.is-phone]="layout.phone()"
+  [class.drawer-open]="layout.drawerOpen()"
+>
   <app-sidebar />
+  @if (layout.compact()) {
+    <div class="drawer-backdrop" (click)="layout.drawerOpen.set(false)" aria-hidden="true"></div>
+  }
   <div class="main">
     <app-topbar />
     <div class="content">
       <router-outlet />
     </div>
   </div>
+  @if (layout.phone()) {
+    <app-bottom-nav />
+  }
 </div>

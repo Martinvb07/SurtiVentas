@@ -33,7 +33,7 @@ a.qa:hover {
   width: 36px;
   height: 36px;
   border-radius: 9px;
-  background: rgba(27, 74, 122, 0.1);
+  background: var(--sv-primary-bg);
   color: var(--sv-primary);
   font-size: 20px;
 }

@@ -1,23 +1,19 @@
 <section class="dash">
-  <header class="dash-head">
-    <div>
-      <h1 class="dash-title">Panel de Bodega</h1>
-      <p class="dash-sub">Cola de alistamiento e inventario — {{ auth.currentUser()?.fullName }}</p>
-    </div>
-  </header>
+  <sv-dash-hero panel="Panel de Bodega" sub="Cola de alistamiento e inventario"></sv-dash-hero>
 
   @if (loading()) {
-    <div class="dash-loading">Cargando cola de trabajo…</div>
+    <sv-dash-skeleton />
   } @else if (data(); as d) {
+    <sv-dash-alerts [alerts]="alerts()" />
     <div class="dash-kpis">
-      <app-kpi-card icon="playlist_add_check" tone="primary" label="Por alistar" [value]="d.toPick" />
-      <app-kpi-card icon="autorenew" tone="warning" label="En proceso" [value]="d.inProgress" />
-      <app-kpi-card icon="inventory" tone="success" label="Listo para despacho" [value]="d.readyForDispatch" />
-      <app-kpi-card icon="warning" tone="danger" label="Productos con stock bajo" [value]="d.lowStockCount" />
+      <app-kpi-card icon="playlist_add_check" tone="primary" label="Por alistar" route="/app/logistics/warehouse" [value]="d.toPick" />
+      <app-kpi-card icon="autorenew" tone="warning" label="En proceso" route="/app/logistics/warehouse" [value]="d.inProgress" />
+      <app-kpi-card icon="inventory" tone="success" label="Listo para despacho" route="/app/logistics/warehouse" [value]="d.readyForDispatch" />
+      <app-kpi-card icon="warning" tone="danger" label="Productos con stock bajo" route="/app/catalog/products" [value]="d.lowStockCount" />
       <app-kpi-card
         icon="local_shipping"
         tone="neutral"
-        label="Compras por recibir"
+        label="Compras por recibir" route="/app/purchase-orders"
         [value]="d.purchaseOrdersToReceive"
       />
     </div>

@@ -4,7 +4,7 @@
 // API to the central SurtiVentas server, then opens it in a native window.
 // On first run it asks for the server address (Archivo > Configurar servidor
 // changes it later).
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, nativeTheme } = require('electron');
 const path = require('path');
 const { startLocalServer } = require('./local-server');
 const { setupAutoUpdates } = require('./updater');
@@ -16,6 +16,10 @@ const LOCAL_PORT = 47820;
 // Central server the app connects to out of the box (Archivo > Configurar
 // servidor overrides it, e.g. to test against a server on the local network).
 const DEFAULT_SERVER_URL = require('./package.json').surtiventas.defaultServerUrl;
+
+// Windows only shows toast notifications (new orders, low stock…) for apps
+// with an AppUserModelID matching the installed shortcut.
+if (process.platform === 'win32') app.setAppUserModelId(require('./package.json').build.appId);
 
 let mainWindow = null;
 let setupWindow = null;
@@ -105,6 +109,8 @@ function openMainWindow() {
     minHeight: 640,
     title: 'SurtiVentas',
     icon: path.join(__dirname, 'build', 'icon.png'),
+    // Matches the app's light/dark background so there is no white flash.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1722' : '#f5f6f8',
     show: false,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

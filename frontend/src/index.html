@@ -4,11 +4,20 @@
   <meta charset="utf-8">
   <title>SurtiVentas</title>
   <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cut">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#14304f">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script>
+    // Apply the saved dark/light theme before Angular boots (no white flash).
+    try {
+      var t = localStorage.getItem('sv_theme');
+      if (t === 'dark' || ((!t || t === 'system') && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('sv-dark');
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <app-root></app-root>

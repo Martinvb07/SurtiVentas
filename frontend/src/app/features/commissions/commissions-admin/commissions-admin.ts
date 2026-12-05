@@ -8,10 +8,12 @@ import { MatTableModule } from '@angular/material/table';
 import { CommissionsService } from '../commissions.service';
 import { Commission } from '../models/commission.model';
 import { GoalDialog, GoalDialogData } from '../goal-dialog/goal-dialog';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
 
 @Component({
   selector: 'app-commissions-admin',
-  imports: [CurrencyPipe, DecimalPipe, MatTableModule, MatButtonModule, MatIconModule],
+  imports: [CurrencyPipe, DecimalPipe, MatTableModule, MatButtonModule, MatIconModule, EmptyState, TableSkeleton],
   templateUrl: './commissions-admin.html',
   styleUrl: './commissions-admin.scss',
 })

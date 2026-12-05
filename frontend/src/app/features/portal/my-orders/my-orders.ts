@@ -6,10 +6,13 @@ import { MatTableModule } from '@angular/material/table';
 import { orderStatusLabel, orderStatusTone } from '../../dashboard/status-ui';
 import { Order } from '../../orders/models/order.model';
 import { PortalService } from '../portal.service';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 
 @Component({
   selector: 'app-my-orders',
-  imports: [CurrencyPipe, DatePipe, MatTableModule, MatPaginatorModule, MatIconModule],
+  imports: [CurrencyPipe, DatePipe, MatTableModule, MatPaginatorModule, MatIconModule, EmptyState, TableSkeleton, StatusChip],
   templateUrl: './my-orders.html',
   styleUrl: './my-orders.scss',
 })

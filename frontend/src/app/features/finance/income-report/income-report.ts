@@ -6,13 +6,7 @@ import { ChartComponent } from '../../dashboard/ui/chart/chart';
 import { KpiCard } from '../../dashboard/ui/kpi-card/kpi-card';
 import { FinanceService } from '../finance.service';
 import { IncomeReport } from '../models/income.model';
-
-function compactCurrency(value: number): string {
-  const abs = Math.abs(value);
-  if (abs >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `$${Math.round(value / 1_000)}k`;
-  return `$${value}`;
-}
+import { compactCurrency } from '../../dashboard/ui/charts';
 
 @Component({
   selector: 'app-income-report',
@@ -54,7 +48,7 @@ export class IncomeReportPage {
           y: {
             grid: { color: 'rgba(120, 140, 160, 0.14)' },
             beginAtZero: true,
-            ticks: { color: '#5b6b7b', callback: (v) => compactCurrency(Number(v)), font: { size: 10 } },
+            ticks: { color: '#5b6b7b', precision: 0, callback: (v) => compactCurrency(Number(v)), font: { size: 10 } },
           },
         },
       },

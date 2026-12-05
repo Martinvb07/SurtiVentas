@@ -63,7 +63,12 @@
       <ng-container matColumnDef="stock">
         <th mat-header-cell *matHeaderCellDef>Stock</th>
         <td mat-cell *matCellDef="let p">
-          <span class="stock-chip" [class.low]="p.lowStock">{{ p.stock }}</span>
+          <span class="stock-chip" [class.low]="p.lowStock">
+            @if (p.lowStock) {
+              <mat-icon>trending_down</mat-icon>
+            }
+            {{ p.stock }}
+          </span>
         </td>
       </ng-container>
 
@@ -105,8 +110,27 @@
       <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
     </table>
 
-    @if (!loading() && products().length === 0) {
-      <div class="empty-state">No hay productos que coincidan con los filtros.</div>
+    @if (loading() && products().length === 0) {
+      <sv-table-skeleton [cols]="6" />
+    } @else if (!loading() && products().length === 0) {
+      @if (searchControl.value || categoryId() !== null || lowStockOnly()) {
+        <sv-empty
+          icon="search_off"
+          title="Nada coincide con tu búsqueda"
+          hint="Prueba con otra palabra, categoría o quita el filtro de stock bajo."
+          actionLabel="Limpiar filtros"
+          actionIcon="filter_alt_off"
+          (action)="clearFilters()"
+        />
+      } @else {
+        <sv-empty
+          icon="category"
+          title="Aún no hay productos"
+          hint="Crea tu catálogo para empezar a tomar pedidos."
+          [actionLabel]="canManageCatalog() ? 'Crear el primero' : undefined"
+          (action)="openCreateDialog()"
+        />
+      }
     }
   </div>
 

@@ -53,8 +53,10 @@
       <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
     </table>
 
-    @if (!loading() && orders().length === 0) {
-      <div class="empty-state">No tienes entregas asignadas por el momento.</div>
+    @if (loading() && orders().length === 0) {
+      <sv-table-skeleton [cols]="4" />
+    } @else if (!loading() && orders().length === 0) {
+      <sv-empty icon="directions_car" title="Sin entregas por ahora" hint="Cuando bodega te asigne pedidos aparecerán aquí." />
     }
   </div>
 </div>

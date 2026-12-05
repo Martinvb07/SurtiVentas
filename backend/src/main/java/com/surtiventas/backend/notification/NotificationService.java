@@ -3,6 +3,7 @@ package com.surtiventas.backend.notification;
 import com.surtiventas.backend.notification.dto.NotificationMessage;
 import com.surtiventas.backend.order.Order;
 import com.surtiventas.backend.order.OrderStatus;
+import com.surtiventas.backend.product.Product;
 import com.surtiventas.backend.user.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -40,6 +41,21 @@ public class NotificationService {
             return;
         }
         send(target.role(), target.title(), order);
+    }
+
+    /** A product just fell to (or below) its minimum stock: warn bodega and gerencia. */
+    public void onLowStock(Product product) {
+        boolean out = product.getStock() <= 0;
+        NotificationMessage notification = new NotificationMessage(
+                out ? "STOCK_AGOTADO" : "STOCK_BAJO",
+                out ? "Producto agotado" : "Stock bajo",
+                product.getName() + (out ? " se agotó" : " — quedan " + product.getStock()
+                        + " (mínimo " + product.getMinStock() + ")"),
+                null,
+                null,
+                Instant.now());
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.BODEGUERO.name(), notification);
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.ADMINISTRADOR.name(), notification);
     }
 
     private void send(Role role, String title, Order order) {

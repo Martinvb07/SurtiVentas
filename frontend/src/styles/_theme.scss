@@ -13,7 +13,7 @@
 html {
   @include mat.theme((
     color: (
-      theme-type: light,
+      theme-type: color-scheme,
       primary: theme-colors.$primary-palette,
       tertiary: theme-colors.$tertiary-palette,
     ),

@@ -17,6 +17,10 @@ import { Role } from '../../../core/auth/models/role.enum';
 import { SuppliersService } from '../suppliers.service';
 import { Supplier } from '../models/supplier.model';
 import { SupplierForm } from '../supplier-form/supplier-form';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
+import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
+import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
 
 @Component({
   selector: 'app-supplier-list',
@@ -29,6 +33,8 @@ import { SupplierForm } from '../supplier-form/supplier-form';
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
+    EmptyState,
+    TableSkeleton,
   ],
   templateUrl: './supplier-list.html',
   styleUrl: './supplier-list.scss',
@@ -49,7 +55,7 @@ export class SupplierList {
   );
 
   protected readonly pageIndex = signal(0);
-  protected readonly pageSize = signal(20);
+  protected readonly pageSize = persistedSignal('suppliers.pageSize', 20);
 
   protected readonly suppliers = signal<Supplier[]>([]);
   protected readonly totalElements = signal(0);
@@ -58,6 +64,8 @@ export class SupplierList {
   protected readonly canManageSuppliers = computed(() => this.authService.currentUser()?.role === Role.ADMINISTRADOR);
 
   constructor() {
+    handleListQuery({ search: this.searchControl, create: () => this.canManageSuppliers() && this.openCreateDialog() });
+
     effect(() => {
       const params = { page: this.pageIndex(), size: this.pageSize(), active: true, search: this.search() || null };
       this.loading.set(true);

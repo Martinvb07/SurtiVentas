@@ -1,24 +1,133 @@
 .topbar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   background: var(--sv-surface);
   border-bottom: 1px solid var(--sv-border);
-  padding: 14px 28px;
+  padding: 12px 24px 12px 28px;
+  min-height: 68px;
+}
+
+.title {
+  min-width: 0;
+}
+
+.title-text {
+  min-width: 0;
 }
 
 .page-title {
   font-weight: 800;
   font-size: 18px;
   color: var(--sv-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .spacer {
   flex: 1;
 }
 
-.bell-button {
+.menu-button,
+.bell-button,
+.theme-button,
+.sync-button {
   color: var(--sv-text-secondary);
+}
+
+// ---- Search pill (opens the command palette) ----------------------------------
+.search-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 8px 0 12px;
+  min-width: 220px;
+  border-radius: 12px;
+  border: 1px solid var(--sv-border);
+  background: var(--sv-bg);
+  color: var(--sv-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--sv-dur) ease,
+    box-shadow var(--sv-dur) var(--sv-ease-out),
+    background-color var(--sv-dur) ease;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    transition: transform var(--sv-dur) var(--sv-ease-spring);
+  }
+
+  &:hover {
+    border-color: var(--sv-border-hover);
+    background: var(--sv-surface);
+    box-shadow: var(--sv-focus-ring);
+
+    mat-icon {
+      color: var(--sv-amber);
+      transform: rotate(-12deg) scale(1.1);
+      font-variation-settings: 'FILL' 1;
+    }
+  }
+}
+
+.search-pill__text {
+  flex: 1;
+  text-align: left;
+}
+
+.search-pill__keys {
+  display: inline-flex;
+  gap: 3px;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--sv-border-strong);
+  border-bottom-width: 2px;
+  background: var(--sv-surface);
+  color: var(--sv-text-secondary);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+// ---- Theme toggle: the sun/moon spins in ---------------------------------------
+.theme-icon {
+  animation: theme-in 0.5s var(--sv-ease-spring) both;
+}
+
+@keyframes theme-in {
+  from {
+    opacity: 0;
+    transform: rotate(-120deg) scale(0.4);
+  }
+}
+
+// ---- Bell: shakes when something new arrives -----------------------------------
+.ring {
+  animation: bell-ring 0.9s ease both;
+  transform-origin: 50% 10%;
+}
+
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(18deg); }
+  30% { transform: rotate(-16deg); }
+  45% { transform: rotate(12deg); }
+  60% { transform: rotate(-8deg); }
+  75% { transform: rotate(4deg); }
 }
 
 .conn-chip {
@@ -31,6 +140,7 @@
   font-weight: 700;
   background: var(--sv-warning-bg);
   color: var(--sv-warning-ink);
+  animation: sv-pop 0.4s var(--sv-ease-spring);
 
   mat-icon {
     font-size: 16px;
@@ -39,66 +149,19 @@
   }
 }
 
-.sync-button {
-  color: var(--sv-text-secondary);
-
-  .spinning {
-    animation: sv-spin 1s linear infinite;
-  }
+.sync-button .spinning {
+  animation: sv-spin 1s linear infinite;
 }
 
-@keyframes sv-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-::ng-deep .sync-menu {
-  min-width: 300px;
-  max-width: 360px;
-
-  .mat-mdc-menu-content {
-    padding: 0;
-  }
-
-  .sync-head {
-    padding: 12px 16px;
-    font-weight: 700;
-    font-size: 13px;
-    color: var(--sv-ink);
-    border-bottom: 1px solid var(--sv-border);
-  }
-
-  .sync-item {
-    padding: 8px 16px;
-    border-bottom: 1px solid var(--sv-border);
-    cursor: default;
-  }
-
-  .sync-title {
-    font-weight: 700;
-    font-size: 12.5px;
-    color: var(--sv-ink);
-  }
-
-  .sync-sub {
-    font-size: 11.5px;
-    color: var(--sv-text-muted);
-    margin-top: 1px;
-  }
-
-  .sync-err {
-    font-size: 11px;
-    color: var(--sv-danger);
-    margin-top: 2px;
-  }
+.avatar-button {
+  margin-left: 2px;
 }
 
 .avatar {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--sv-primary);
+  background: linear-gradient(135deg, var(--sv-primary), #2c6aa6);
   color: #fff;
   display: flex;
   align-items: center;
@@ -106,69 +169,63 @@
   font-weight: 800;
   font-size: 12px;
   text-transform: uppercase;
+  box-shadow: 0 0 0 2px var(--sv-surface), 0 0 0 4px var(--sv-amber-tint);
+  transition: box-shadow var(--sv-dur) ease;
+
+  .avatar-button:hover & {
+    box-shadow: 0 0 0 2px var(--sv-surface), 0 0 0 4px var(--sv-amber);
+  }
 }
 
-// Notifications dropdown — the menu panel renders in an overlay, so it must be
-// reached with ::ng-deep and scoped by the .notif-menu panel class.
-::ng-deep .notif-menu {
-  min-width: 320px;
-  max-width: 360px;
+.avatar--lg {
+  width: 42px;
+  height: 42px;
+  font-size: 14px;
+  flex: none;
+}
 
-  .mat-mdc-menu-content {
-    padding: 0;
-  }
-
-  .notif-head {
-    padding: 12px 16px;
-    font-weight: 700;
-    font-size: 13px;
-    color: var(--sv-ink);
-    border-bottom: 1px solid var(--sv-border);
-  }
-
-  .notif-item {
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--sv-border);
-
-    &:last-child {
-      border-bottom: none;
-    }
-
-    &.unread {
-      background: rgba(27, 74, 122, 0.05);
-      border-left: 3px solid var(--sv-primary);
-    }
-  }
-
-  .notif-title {
-    font-weight: 700;
-    font-size: 12.5px;
-    color: var(--sv-ink);
-  }
-
-  .notif-msg {
-    font-size: 12px;
-    color: var(--sv-text-secondary);
-    margin-top: 1px;
-  }
-
-  .notif-time {
-    font-size: 10.5px;
-    color: var(--sv-text-muted);
-    margin-top: 3px;
-  }
-
-  .notif-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+// ---- Smaller screens ------------------------------------------------------------
+@media (max-width: 1023.98px) {
+  .topbar {
+    padding: 10px 12px;
     gap: 6px;
-    padding: 26px 16px;
-    color: var(--sv-text-muted);
-    font-size: 12.5px;
+  }
 
-    mat-icon {
-      opacity: 0.5;
-    }
+  .search-pill {
+    min-width: 0;
+  }
+
+  .search-pill__keys {
+    display: none;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .topbar {
+    min-height: 58px;
+  }
+
+  .page-icon,
+  .crumb,
+  .conn-chip__text {
+    display: none !important;
+  }
+
+  .page-title {
+    font-size: 16px;
+  }
+
+  .search-pill {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .search-pill__text {
+    display: none;
+  }
+
+  .theme-button {
+    display: none;
   }
 }

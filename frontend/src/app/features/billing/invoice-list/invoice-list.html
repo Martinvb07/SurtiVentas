@@ -12,7 +12,7 @@
       <mat-select [value]="status()" (valueChange)="onStatusChange($event)">
         <mat-option [value]="null">Todas</mat-option>
         <mat-option value="PENDIENTE">Pendiente</mat-option>
-        <mat-option value="PARCIAL">Parcial</mat-option>
+        <mat-option value="PARCIAL">Abonada</mat-option>
         <mat-option value="PAGADA">Pagada</mat-option>
       </mat-select>
     </mat-form-field>
@@ -59,9 +59,7 @@
         <ng-container matColumnDef="status">
           <th mat-header-cell *matHeaderCellDef>Estado</th>
           <td mat-cell *matCellDef="let i">
-            <span class="chip" [class]="'is-' + statusTone(i)">
-              {{ i.overdue ? 'Vencida' : statusLabel(i.status) }}
-            </span>
+            <sv-status kind="invoice" [value]="i.overdue && i.status !== 'PAGADA' ? 'VENCIDA' : i.status" />
           </td>
         </ng-container>
 
@@ -75,6 +73,10 @@
               <button mat-menu-item (click)="viewDetail(i)">
                 <mat-icon>visibility</mat-icon>
                 <span>Ver detalle</span>
+              </button>
+              <button mat-menu-item (click)="print(i)">
+                <mat-icon>print</mat-icon>
+                <span>Imprimir / PDF</span>
               </button>
               <button mat-menu-item (click)="registerPayment(i)" [disabled]="i.status === 'PAGADA'">
                 <mat-icon>payments</mat-icon>
@@ -96,10 +98,27 @@
       [pageSizeOptions]="[10, 20, 50]"
       (page)="onPage($event)"
     ></mat-paginator>
-  } @else if (!loading()) {
-    <div class="empty-state">
-      <mat-icon>receipt_long</mat-icon>
-      <p>No hay facturas para los filtros seleccionados.</p>
-    </div>
+  } @else if (loading()) {
+    <div class="table-card"><sv-table-skeleton [cols]="6" /></div>
+  } @else {
+    @if (status() !== null || overdue()) {
+      <div class="table-card">
+        <sv-empty
+          icon="filter_alt_off"
+          title="No hay facturas con esos filtros"
+          actionLabel="Ver todas"
+          actionIcon="list"
+          (action)="clearFilters()"
+        />
+      </div>
+    } @else {
+      <div class="table-card">
+        <sv-empty
+          icon="receipt_long"
+          title="Aún no hay facturas"
+          hint="Las facturas aparecen aquí cuando se facturan los pedidos entregados."
+        />
+      </div>
+    }
   }
 </div>

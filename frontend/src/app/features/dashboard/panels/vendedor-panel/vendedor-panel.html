@@ -1,31 +1,32 @@
 <section class="dash">
-  <header class="dash-head">
-    <div>
-      <h1 class="dash-title">Mi jornada</h1>
-      <p class="dash-sub">Toma de pedidos y avance del mes — {{ auth.currentUser()?.fullName }}</p>
-    </div>
-  </header>
+  <sv-dash-hero panel="Mi jornada" sub="Toma de pedidos y avance del mes">
+    <a mat-flat-button class="new-button" routerLink="/app/orders">
+      <mat-icon>add</mat-icon>
+      Nuevo pedido
+    </a>
+  </sv-dash-hero>
 
   @if (loading()) {
-    <div class="dash-loading">Cargando tu resumen…</div>
+    <sv-dash-skeleton />
   } @else if (data(); as d) {
+    <sv-dash-alerts [alerts]="alerts()" />
     <div class="dash-kpis">
       <app-kpi-card
         icon="payments"
         tone="success"
-        label="Mis ventas del mes"
-        [value]="d.mySalesMonth | currency: 'COP' : 'symbol-narrow' : '1.0-0'"
+        label="Mis ventas del mes" route="/app/commissions/me"
+        [value]="d.mySalesMonth" money
       />
       <app-kpi-card
         icon="receipt_long"
         tone="primary"
-        label="Pedidos del mes"
+        label="Pedidos del mes" route="/app/orders"
         [value]="d.myOrdersMonth"
       />
       <app-kpi-card
         icon="pending_actions"
         tone="warning"
-        label="Pedidos en curso"
+        label="Pedidos en curso" route="/app/orders"
         [value]="d.myOrdersInProgress"
       />
       <app-kpi-card
@@ -82,7 +83,7 @@
                   <div class="dash-list-primary">{{ o.customerName }}</div>
                   <div class="dash-list-secondary">{{ o.orderNumber }}</div>
                 </div>
-                <span class="dash-chip" [class]="'is-' + statusTone(o.status)">{{ statusLabel(o.status) }}</span>
+                <sv-status kind="order" [value]="o.status" />
                 <span class="dash-list-amount numeric">{{
                   o.totalAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0'
                 }}</span>

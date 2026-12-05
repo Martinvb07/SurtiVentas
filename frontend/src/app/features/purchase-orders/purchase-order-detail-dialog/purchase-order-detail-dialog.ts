@@ -10,6 +10,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { Role } from '../../../core/auth/models/role.enum';
 import { PurchaseOrdersService } from '../purchase-orders.service';
 import { PurchaseOrder, PurchaseOrderHistoryEntry, SupplierInvoice } from '../models/purchase-order.model';
+import { StatusChip, statusDef } from '../../../shared/ui/status-chip/status-chip';
 
 export interface PurchaseOrderDetailDialogData {
   purchaseOrder: PurchaseOrder;
@@ -25,11 +26,14 @@ export interface PurchaseOrderDetailDialogData {
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    StatusChip,
   ],
   templateUrl: './purchase-order-detail-dialog.html',
   styleUrl: './purchase-order-detail-dialog.scss',
 })
 export class PurchaseOrderDetailDialog {
+  protected readonly statusName = (s: string | null) => (s ? statusDef('purchase', s).label : 'Inicio');
+
   protected readonly data = inject<PurchaseOrderDetailDialogData>(MAT_DIALOG_DATA);
   private readonly purchaseOrdersService = inject(PurchaseOrdersService);
   private readonly authService = inject(AuthService);

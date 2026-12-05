@@ -1,49 +1,56 @@
 <section class="dash">
-  <header class="dash-head">
-    <div>
-      <h1 class="dash-title">Panel de Gerencia</h1>
-      <p class="dash-sub">Visión global del negocio — {{ auth.currentUser()?.fullName }}</p>
-    </div>
-  </header>
+  <sv-dash-hero panel="Panel de Gerencia" sub="Visión global del negocio">
+    <a mat-flat-button class="new-button" routerLink="/app/orders">
+      <mat-icon>add</mat-icon>
+      Nuevo pedido
+    </a>
+  </sv-dash-hero>
 
   @if (loading()) {
-    <div class="dash-loading">Cargando indicadores…</div>
+    <sv-dash-skeleton />
   } @else if (data(); as d) {
+    <sv-dash-alerts [alerts]="alerts()" />
+
     <div class="dash-kpis">
       <app-kpi-card
         icon="today"
         tone="primary"
         label="Ventas de hoy"
-        [value]="d.salesToday | currency: 'COP' : 'symbol-narrow' : '1.0-0'"
+        [value]="d.salesToday" money
       />
       <app-kpi-card
         icon="trending_up"
         tone="success"
         label="Ventas del mes"
-        [value]="d.salesMonth | currency: 'COP' : 'symbol-narrow' : '1.0-0'"
+        route="/app/finance/income"
+        [value]="d.salesMonth" money
       />
       <app-kpi-card
         icon="local_shipping"
         tone="neutral"
         label="Pedidos en curso"
+        route="/app/orders"
         [value]="d.ordersInProgress"
       />
       <app-kpi-card
         icon="account_balance_wallet"
         tone="warning"
         label="Cartera total"
-        [value]="d.totalReceivables | currency: 'COP' : 'symbol-narrow' : '1.0-0'"
+        route="/app/billing/invoices"
+        [value]="d.totalReceivables" money
       />
       <app-kpi-card
         icon="inventory_2"
         tone="danger"
         label="Productos con stock bajo"
+        route="/app/catalog/products"
         [value]="d.lowStockCount"
       />
       <app-kpi-card
         icon="storefront"
         tone="neutral"
         label="Clientes activos"
+        route="/app/customers"
         [value]="d.activeCustomers"
       />
     </div>
@@ -115,8 +122,8 @@
       <app-quick-action icon="local_shipping" label="Proveedores" route="/app/suppliers" />
       <app-quick-action icon="receipt_long" label="Órdenes de compra" route="/app/purchase-orders" />
       <app-quick-action icon="inventory" label="Alistamiento" route="/app/logistics/warehouse" />
-      <app-quick-action icon="group" label="Usuarios y roles" soon />
-      <app-quick-action icon="map" label="Mapa en vivo" soon />
+      <app-quick-action icon="group" label="Usuarios y roles" route="/app/users" />
+      <app-quick-action icon="map" label="Mapa de tiendas" route="/app/logistics/route" />
     </div>
   } @else {
     <div class="dash-empty"><mat-icon>error_outline</mat-icon>No se pudieron cargar los indicadores.</div>

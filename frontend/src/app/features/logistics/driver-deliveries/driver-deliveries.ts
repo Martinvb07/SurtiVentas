@@ -11,10 +11,12 @@ import { Order, OrderStatus } from '../../orders/models/order.model';
 import { OrderDetailDialog } from '../../orders/order-detail-dialog/order-detail-dialog';
 import { OrderTransitionDialog } from '../../orders/order-transition-dialog/order-transition-dialog';
 import { OrdersService } from '../../orders/orders.service';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
 
 @Component({
   selector: 'app-driver-deliveries',
-  imports: [CurrencyPipe, DatePipe, MatTableModule, MatButtonModule, MatIconModule, MatMenuModule],
+  imports: [CurrencyPipe, DatePipe, MatTableModule, MatButtonModule, MatIconModule, MatMenuModule, EmptyState, TableSkeleton],
   templateUrl: './driver-deliveries.html',
   styleUrl: './driver-deliveries.scss',
 })

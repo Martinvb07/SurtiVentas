@@ -1,12 +1,35 @@
-<div class="kpi" [class]="'kpi--' + tone">
+<ng-template #body>
   <span class="kpi__icon">
     <mat-icon>{{ icon }}</mat-icon>
   </span>
   <div class="kpi__body">
-    <span class="kpi__value numeric">{{ value }}</span>
+    @if (numeric) {
+      <span
+        class="kpi__value numeric"
+        [svCountUp]="$any(value)"
+        [svCountUpFormat]="money ? formatMoney : formatCount"
+        [matTooltip]="fullValue"
+        [matTooltipDisabled]="!fullValue"
+      ></span>
+    } @else {
+      <span class="kpi__value numeric">{{ value }}</span>
+    }
     <span class="kpi__label">{{ label }}</span>
     @if (hint) {
       <span class="kpi__hint">{{ hint }}</span>
     }
   </div>
-</div>
+  @if (route) {
+    <mat-icon class="kpi__go">arrow_forward</mat-icon>
+  }
+</ng-template>
+
+@if (route) {
+  <a class="kpi kpi--link" [class]="'kpi--' + tone" [routerLink]="route">
+    <ng-container [ngTemplateOutlet]="body" />
+  </a>
+} @else {
+  <div class="kpi" [class]="'kpi--' + tone">
+    <ng-container [ngTemplateOutlet]="body" />
+  </div>
+}

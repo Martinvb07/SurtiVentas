@@ -1,4 +1,7 @@
-<h2 mat-dialog-title>Factura {{ data.invoice.invoiceNumber }}</h2>
+<h2 mat-dialog-title class="sv-dialog-title-row">
+  <span>Factura {{ data.invoice.invoiceNumber }}</span>
+  <sv-status kind="invoice" [value]="data.invoice.overdue && data.invoice.status !== 'PAGADA' ? 'VENCIDA' : data.invoice.status" />
+</h2>
 
 <mat-dialog-content>
   <div class="grid">
@@ -107,4 +110,8 @@
 
 <mat-dialog-actions align="end">
   <button mat-button mat-dialog-close>Cerrar</button>
+  <button mat-flat-button class="sv-cta" (click)="print()" [disabled]="printing()">
+    <mat-icon>print</mat-icon>
+    {{ printing() ? 'Preparando…' : 'Imprimir / PDF' }}
+  </button>
 </mat-dialog-actions>

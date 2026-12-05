@@ -6,6 +6,7 @@ import com.surtiventas.backend.product.dto.ProductBatchRequest;
 import com.surtiventas.backend.product.dto.ProductCreateRequest;
 import com.surtiventas.backend.product.dto.ProductUpdateRequest;
 import com.surtiventas.backend.security.CustomUserDetails;
+import com.surtiventas.backend.notification.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +25,7 @@ public class ProductService {
     private final UnitOfMeasureRepository unitOfMeasureRepository;
     private final StockMovementRepository stockMovementRepository;
     private final ProductBatchRepository productBatchRepository;
+    private final NotificationService notificationService;
 
     public Page<Product> search(Long categoryId, Boolean active, Boolean lowStock, String search, Pageable pageable) {
         return productRepository.findAll(ProductSpecifications.withFilters(categoryId, active, lowStock, search), pageable);
@@ -98,6 +100,13 @@ public class ProductService {
         // any later flush in this transaction) carries the real stock.
         product.setStock(productRepository.findStockById(productId));
         productRepository.save(product);
+
+        // Only when this movement crosses the minimum (not on every later sale),
+        // so bodega and gerencia get one alert per product instead of a stream.
+        int previousStock = product.getStock() - quantityDelta;
+        if (quantityDelta < 0 && previousStock > product.getMinStock() && product.getStock() <= product.getMinStock()) {
+            notificationService.onLowStock(product);
+        }
 
         StockMovement movement = StockMovement.builder()
                 .product(product)

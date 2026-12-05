@@ -11,9 +11,14 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { BillingService } from '../billing.service';
+import { InvoicePrintService } from '../invoice-print.service';
 import { InvoiceDetailDialog } from '../invoice-detail-dialog/invoice-detail-dialog';
 import { Invoice, InvoiceStatus } from '../models/invoice.model';
 import { RegisterPaymentDialog } from '../register-payment-dialog/register-payment-dialog';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
+import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
 
 @Component({
   selector: 'app-invoice-list',
@@ -28,6 +33,9 @@ import { RegisterPaymentDialog } from '../register-payment-dialog/register-payme
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
+    EmptyState,
+    TableSkeleton,
+    StatusChip,
   ],
   templateUrl: './invoice-list.html',
   styleUrl: './invoice-list.scss',
@@ -35,6 +43,7 @@ import { RegisterPaymentDialog } from '../register-payment-dialog/register-payme
 export class InvoiceList {
   private readonly billingService = inject(BillingService);
   private readonly dialog = inject(MatDialog);
+  private readonly printer = inject(InvoicePrintService);
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly displayedColumns = [
@@ -47,10 +56,10 @@ export class InvoiceList {
     'actions',
   ];
 
-  protected readonly status = signal<InvoiceStatus | null>(null);
-  protected readonly overdue = signal(false);
+  protected readonly status = persistedSignal<InvoiceStatus | null>('invoices.status', null);
+  protected readonly overdue = persistedSignal('invoices.overdue', false);
   protected readonly pageIndex = signal(0);
-  protected readonly pageSize = signal(20);
+  protected readonly pageSize = persistedSignal('invoices.pageSize', 20);
 
   protected readonly invoices = signal<Invoice[]>([]);
   protected readonly totalElements = signal(0);
@@ -74,6 +83,12 @@ export class InvoiceList {
         error: () => this.loading.set(false),
       });
     });
+  }
+
+  protected clearFilters(): void {
+    this.status.set(null);
+    this.overdue.set(false);
+    this.pageIndex.set(0);
   }
 
   protected onPage(event: PageEvent): void {
@@ -105,6 +120,10 @@ export class InvoiceList {
     this.billingService.getById(invoice.id).subscribe((full) => {
       this.dialog.open(InvoiceDetailDialog, { width: '520px', data: { invoice: full } });
     });
+  }
+
+  protected print(invoice: Invoice): void {
+    this.billingService.getById(invoice.id).subscribe((full) => void this.printer.print(full));
   }
 
   protected registerPayment(invoice: Invoice): void {

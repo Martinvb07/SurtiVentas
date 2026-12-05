@@ -19,6 +19,10 @@ import { CustomersService } from '../customers.service';
 import { CustomerClassification, Customer } from '../models/customer.model';
 import { CustomerForm } from '../customer-form/customer-form';
 import { DebtAdjustDialog } from '../debt-adjust-dialog/debt-adjust-dialog';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
+import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
+import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
 
 @Component({
   selector: 'app-customer-list',
@@ -33,6 +37,8 @@ import { DebtAdjustDialog } from '../debt-adjust-dialog/debt-adjust-dialog';
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
+    EmptyState,
+    TableSkeleton,
   ],
   templateUrl: './customer-list.html',
   styleUrl: './customer-list.scss',
@@ -51,9 +57,9 @@ export class CustomerList {
     { initialValue: '' },
   );
 
-  protected readonly classification = signal<CustomerClassification | null>(null);
+  protected readonly classification = persistedSignal<CustomerClassification | null>('customers.class', null);
   protected readonly pageIndex = signal(0);
-  protected readonly pageSize = signal(20);
+  protected readonly pageSize = persistedSignal('customers.pageSize', 20);
 
   protected readonly customers = signal<Customer[]>([]);
   protected readonly totalElements = signal(0);
@@ -66,6 +72,8 @@ export class CustomerList {
   });
 
   constructor() {
+    handleListQuery({ search: this.searchControl, create: () => this.canManageCustomers() && this.openCreateDialog() });
+
     effect(() => {
       const params = {
         page: this.pageIndex(),
@@ -84,6 +92,12 @@ export class CustomerList {
         error: () => this.loading.set(false),
       });
     });
+  }
+
+  protected clearFilters(): void {
+    this.searchControl.setValue('');
+    this.classification.set(null);
+    this.pageIndex.set(0);
   }
 
   protected onPage(event: PageEvent): void {

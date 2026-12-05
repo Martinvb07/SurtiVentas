@@ -123,14 +123,22 @@
   </div>
 
   <div class="section-label">Historial</div>
-  <div class="history-list">
-    @for (entry of history(); track entry.id) {
-      <div class="history-entry">
-        <span class="history-status">{{ entry.fromStatus ?? '(inicio)' }} → {{ entry.toStatus }}</span>
-        <span class="history-meta">{{ entry.changedByName }} · {{ entry.changedAt | date: 'short' }}</span>
-        @if (entry.note) {
-          <span class="history-note">{{ entry.note }}</span>
-        }
+  <div class="sv-timeline">
+    @for (entry of history(); track entry.id; let last = $last) {
+      <div class="sv-timeline__item" [class.is-current]="last">
+        <span class="sv-timeline__dot"></span>
+        <div class="sv-timeline__body">
+          <div class="sv-timeline__head">
+            <sv-status kind="purchase" [value]="entry.toStatus" />
+            @if (entry.fromStatus) {
+              <span class="sv-timeline__from">desde {{ statusName(entry.fromStatus) }}</span>
+            }
+          </div>
+          <span class="sv-timeline__meta">{{ entry.changedByName }} · {{ entry.changedAt | date: 'd MMM, h:mm a' }}</span>
+          @if (entry.note) {
+            <span class="sv-timeline__note">{{ entry.note }}</span>
+          }
+        </div>
       </div>
     }
   </div>

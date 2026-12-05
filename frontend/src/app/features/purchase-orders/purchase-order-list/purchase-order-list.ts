@@ -16,6 +16,11 @@ import { PurchaseOrder, PurchaseOrderStatus } from '../models/purchase-order.mod
 import { PurchaseOrderDetailDialog } from '../purchase-order-detail-dialog/purchase-order-detail-dialog';
 import { PurchaseOrderForm } from '../purchase-order-form/purchase-order-form';
 import { TransitionDialog } from '../transition-dialog/transition-dialog';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
+import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
+import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
 
 @Component({
   selector: 'app-purchase-order-list',
@@ -29,6 +34,9 @@ import { TransitionDialog } from '../transition-dialog/transition-dialog';
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
+    EmptyState,
+    TableSkeleton,
+    StatusChip,
   ],
   templateUrl: './purchase-order-list.html',
   styleUrl: './purchase-order-list.scss',
@@ -41,9 +49,9 @@ export class PurchaseOrderList {
 
   protected readonly displayedColumns = ['orderNumber', 'supplierName', 'status', 'totalAmount', 'createdAt', 'actions'];
 
-  protected readonly status = signal<PurchaseOrderStatus | null>(null);
+  protected readonly status = persistedSignal<PurchaseOrderStatus | null>('purchaseOrders.status', null);
   protected readonly pageIndex = signal(0);
-  protected readonly pageSize = signal(20);
+  protected readonly pageSize = persistedSignal('purchaseOrders.pageSize', 20);
 
   protected readonly purchaseOrders = signal<PurchaseOrder[]>([]);
   protected readonly totalElements = signal(0);
@@ -66,6 +74,8 @@ export class PurchaseOrderList {
   protected readonly canIngest = computed(() => this.authService.currentUser()?.role === Role.ADMINISTRADOR);
 
   constructor() {
+    handleListQuery({ create: () => this.canManageOrder() && this.openCreateDialog() });
+
     effect(() => {
       const params = { page: this.pageIndex(), size: this.pageSize(), status: this.status() };
       this.loading.set(true);

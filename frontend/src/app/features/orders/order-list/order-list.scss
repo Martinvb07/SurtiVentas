@@ -75,7 +75,7 @@
   &.status-EN_ALISTAMIENTO,
   &.status-ALISTADO,
   &.status-ASIGNADO_RUTA {
-    background: #e8f0f9;
+    background: var(--sv-primary-bg);
     color: var(--sv-primary);
   }
 

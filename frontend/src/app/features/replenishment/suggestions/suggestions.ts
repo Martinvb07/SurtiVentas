@@ -8,10 +8,12 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { PurchaseOrdersService } from '../../purchase-orders/purchase-orders.service';
 import { ReplenishmentService } from '../replenishment.service';
 import { ReplenishmentItem, SupplierReplenishment } from '../models/replenishment.model';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
 
 @Component({
   selector: 'app-suggestions',
-  imports: [CurrencyPipe, FormsModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [CurrencyPipe, FormsModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, EmptyState, TableSkeleton],
   templateUrl: './suggestions.html',
   styleUrl: './suggestions.scss',
 })

@@ -71,8 +71,26 @@
       <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
     </table>
 
-    @if (!loading() && suppliers().length === 0) {
-      <div class="empty-state">No hay proveedores que coincidan con los filtros.</div>
+    @if (loading() && suppliers().length === 0) {
+      <sv-table-skeleton [cols]="5" />
+    } @else if (!loading() && suppliers().length === 0) {
+      @if (searchControl.value) {
+        <sv-empty
+          icon="search_off"
+          title="No encontramos ese proveedor"
+          actionLabel="Limpiar búsqueda"
+          actionIcon="backspace"
+          (action)="searchControl.setValue('')"
+        />
+      } @else {
+        <sv-empty
+          icon="local_shipping"
+          title="Aún no hay proveedores"
+          hint="Registra a quién le compras para armar órdenes de compra y catálogos de costo."
+          [actionLabel]="canManageSuppliers() ? 'Registrar el primero' : undefined"
+          (action)="openCreateDialog()"
+        />
+      }
     }
   </div>
 

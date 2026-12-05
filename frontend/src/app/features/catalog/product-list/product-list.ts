@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,12 +16,17 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { debounceTime, startWith } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { NotificationService } from '../../../core/realtime/notification.service';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
 import { Role } from '../../../core/auth/models/role.enum';
 import { CatalogService } from '../catalog.service';
 import { Category } from '../models/category.model';
 import { Product } from '../models/product.model';
 import { ProductForm } from '../product-form/product-form';
 import { StockAdjustDialog } from '../stock-adjust-dialog/stock-adjust-dialog';
+import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
 
 @Component({
   selector: 'app-product-list',
@@ -38,6 +43,8 @@ import { StockAdjustDialog } from '../stock-adjust-dialog/stock-adjust-dialog';
     MatIconModule,
     MatMenuModule,
     MatProgressBarModule,
+    EmptyState,
+    TableSkeleton,
   ],
   templateUrl: './product-list.html',
   styleUrl: './product-list.scss',
@@ -47,6 +54,7 @@ export class ProductList {
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly notifications = inject(NotificationService);
 
   protected readonly displayedColumns = ['sku', 'name', 'category', 'price', 'stock', 'unit', 'actions'];
 
@@ -56,10 +64,10 @@ export class ProductList {
     { initialValue: '' },
   );
 
-  protected readonly categoryId = signal<number | null>(null);
-  protected readonly lowStockOnly = signal(false);
+  protected readonly categoryId = persistedSignal<number | null>('products.category', null);
+  protected readonly lowStockOnly = persistedSignal('products.lowStock', false);
   protected readonly pageIndex = signal(0);
-  protected readonly pageSize = signal(20);
+  protected readonly pageSize = persistedSignal('products.pageSize', 20);
 
   protected readonly categories = signal<Category[]>([]);
   protected readonly products = signal<Product[]>([]);
@@ -73,7 +81,17 @@ export class ProductList {
   });
 
   constructor() {
+    handleListQuery({ search: this.searchControl, create: () => this.canManageCatalog() && this.openCreateDialog() });
+
     this.catalogService.getCategories().subscribe((categories) => this.categories.set(categories));
+
+    // A live stock alert (someone else moved stock) → show the new numbers right away.
+    const ringAtStart = this.notifications.ring();
+    effect(() => {
+      if (this.notifications.ring() === ringAtStart) return;
+      const latest = untracked(() => this.notifications.notifications()[0]);
+      if (latest?.type.startsWith('STOCK_')) untracked(() => this.refresh());
+    });
 
     effect(() => {
       const params = {
@@ -94,6 +112,13 @@ export class ProductList {
         error: () => this.loading.set(false),
       });
     });
+  }
+
+  protected clearFilters(): void {
+    this.searchControl.setValue('');
+    this.categoryId.set(null);
+    this.lowStockOnly.set(false);
+    this.pageIndex.set(0);
   }
 
   protected onPage(event: PageEvent): void {

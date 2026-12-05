@@ -45,10 +45,15 @@
         <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
       </table>
     </div>
-  } @else if (!loading()) {
-    <div class="empty-state">
-      <mat-icon>task_alt</mat-icon>
-      <p>No hay pedidos entregados pendientes de facturar.</p>
+  } @else if (loading()) {
+    <div class="table-card"><sv-table-skeleton [cols]="4" /></div>
+  } @else {
+    <div class="table-card">
+      <sv-empty
+        icon="task_alt"
+        title="¡Todo facturado!"
+        hint="No hay pedidos entregados pendientes de facturar."
+      />
     </div>
   }
 </div>

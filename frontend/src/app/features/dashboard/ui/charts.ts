@@ -16,11 +16,12 @@ export const CHART_COLORS = [
 const GRID = 'rgba(120, 140, 160, 0.14)';
 const TICK = '#5b6b7b';
 
-function compactCurrency(value: number): string {
+export function compactCurrency(value: number): string {
   const abs = Math.abs(value);
-  if (abs >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `$${Math.round(value / 1_000)}k`;
-  return `$${value}`;
+  if (abs >= 1_000_000_000) return `$${(value / 1_000_000_000).toFixed(1).replace('.', ',')} MM`;
+  if (abs >= 1_000_000) return `$${(value / 1_000_000).toFixed(1).replace('.', ',')} M`;
+  if (abs >= 1_000) return `$${Math.round(value / 1_000)} mil`;
+  return `$${Math.round(value)}`;
 }
 
 /** Filled line for a daily trend (e.g. sales over the last two weeks). */
@@ -34,12 +35,24 @@ export function trendLine(points: SeriesPoint[], label: string): ChartConfigurat
           label,
           data: points.map((p) => p.value),
           borderColor: '#1b4a7a',
-          backgroundColor: 'rgba(27, 74, 122, 0.12)',
+          // Vertical gradient under the line, fading to transparent.
+          backgroundColor: (ctx) => {
+            const { chart } = ctx;
+            const area = chart.chartArea;
+            const line = (chart.data.datasets[0]?.borderColor as string) ?? '#1b4a7a';
+            if (!area) return 'rgba(27, 74, 122, 0.12)';
+            const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, line + '40');
+            g.addColorStop(1, line + '00');
+            return g;
+          },
           fill: true,
-          tension: 0.35,
-          borderWidth: 2,
+          tension: 0.4,
+          borderWidth: 2.5,
           pointRadius: 0,
-          pointHoverRadius: 4,
+          pointHoverRadius: 6,
+          pointHoverBorderWidth: 3,
+          pointHoverBorderColor: '#ffffff',
           pointBackgroundColor: '#1b4a7a',
         },
       ],
@@ -51,6 +64,7 @@ export function trendLine(points: SeriesPoint[], label: string): ChartConfigurat
         legend: { display: false },
         tooltip: { callbacks: { label: (c) => compactCurrency(Number(c.parsed.y)) } },
       },
+      interaction: { mode: 'index', intersect: false },
       scales: {
         x: {
           grid: { display: false },
@@ -59,7 +73,7 @@ export function trendLine(points: SeriesPoint[], label: string): ChartConfigurat
         y: {
           grid: { color: GRID },
           beginAtZero: true,
-          ticks: { color: TICK, callback: (v) => compactCurrency(Number(v)), font: { size: 10 } },
+          ticks: { color: TICK, precision: 0, callback: (v) => compactCurrency(Number(v)), font: { size: 10 } },
         },
       },
     },
@@ -72,12 +86,22 @@ export function statusDoughnut(items: StatusCount[]): ChartConfiguration<'doughn
     type: 'doughnut',
     data: {
       labels: items.map((i) => i.label),
-      datasets: [{ data: items.map((i) => i.count), backgroundColor: CHART_COLORS, borderWidth: 0 }],
+      datasets: [
+        {
+          data: items.map((i) => i.count),
+          backgroundColor: CHART_COLORS,
+          borderWidth: 0,
+          borderRadius: 6,
+          spacing: 3,
+          hoverOffset: 8,
+        },
+      ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: '62%',
+      cutout: '66%',
+      animation: { animateRotate: true, animateScale: true, duration: 1000 },
       plugins: {
         legend: {
           position: 'right',
@@ -100,7 +124,15 @@ export function valueBar(
     data: {
       labels,
       datasets: [
-        { label, data: values, backgroundColor: '#1b4a7a', borderRadius: 6, maxBarThickness: 30 },
+        {
+          label,
+          data: values,
+          backgroundColor: '#1b4a7a',
+          hoverBackgroundColor: '#e89b2e',
+          borderRadius: 8,
+          borderSkipped: false,
+          maxBarThickness: 28,
+        },
       ],
     },
     options: {

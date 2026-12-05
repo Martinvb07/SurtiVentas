@@ -10,10 +10,13 @@ import { ResetPasswordDialog } from '../reset-password-dialog/reset-password-dia
 import { roleLabel } from '../role-ui';
 import { UserForm } from '../user-form/user-form';
 import { UsersService } from '../users.service';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 
 @Component({
   selector: 'app-user-list',
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatMenuModule],
+  imports: [MatTableModule, MatButtonModule, MatIconModule, MatMenuModule, EmptyState, TableSkeleton, StatusChip],
   templateUrl: './user-list.html',
   styleUrl: './user-list.scss',
 })

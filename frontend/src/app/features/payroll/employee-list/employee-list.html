@@ -4,7 +4,7 @@
       <h1>Nómina</h1>
       <p class="subtitle">Empleados y pagos de nómina</p>
     </div>
-    <button mat-flat-button color="primary" (click)="openCreate()">
+    <button mat-flat-button class="new-button" (click)="openCreate()">
       <mat-icon>person_add</mat-icon>
       Nuevo empleado
     </button>
@@ -33,9 +33,7 @@
         <ng-container matColumnDef="status">
           <th mat-header-cell *matHeaderCellDef>Estado</th>
           <td mat-cell *matCellDef="let e">
-            <span class="chip" [class.is-active]="e.active" [class.is-inactive]="!e.active">
-              {{ e.active ? 'Activo' : 'Inactivo' }}
-            </span>
+            <sv-status kind="active" [value]="e.active" />
           </td>
         </ng-container>
 
@@ -70,10 +68,18 @@
         <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
       </table>
     </div>
-  } @else if (!loading()) {
-    <div class="empty-state">
-      <mat-icon>groups</mat-icon>
-      <p>No hay empleados registrados.</p>
+  } @else if (loading()) {
+    <div class="table-card"><sv-table-skeleton [cols]="4" /></div>
+  } @else {
+    <div class="table-card">
+      <sv-empty
+        icon="groups"
+        title="Aún no hay empleados"
+        hint="Registra a tu equipo para llevar la nómina y sus pagos."
+        actionLabel="Registrar empleado"
+        actionIcon="person_add"
+        (action)="openCreate()"
+      />
     </div>
   }
 </div>

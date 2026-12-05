@@ -8,10 +8,12 @@ import { MatTableModule } from '@angular/material/table';
 import { BillingService } from '../billing.service';
 import { GenerateInvoiceDialog } from '../generate-invoice-dialog/generate-invoice-dialog';
 import { BillableOrder } from '../models/invoice.model';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
 
 @Component({
   selector: 'app-billable-orders',
-  imports: [CurrencyPipe, DatePipe, MatTableModule, MatButtonModule, MatIconModule],
+  imports: [CurrencyPipe, DatePipe, MatTableModule, MatButtonModule, MatIconModule, EmptyState, TableSkeleton],
   templateUrl: './billable-orders.html',
   styleUrl: './billable-orders.scss',
 })

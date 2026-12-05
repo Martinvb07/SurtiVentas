@@ -11,10 +11,13 @@ import { Employee } from '../models/payroll.model';
 import { PaymentDialog } from '../payment-dialog/payment-dialog';
 import { PaymentsDialog } from '../payments-dialog/payments-dialog';
 import { PayrollService } from '../payroll.service';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 
 @Component({
   selector: 'app-employee-list',
-  imports: [CurrencyPipe, MatTableModule, MatButtonModule, MatIconModule, MatMenuModule],
+  imports: [CurrencyPipe, MatTableModule, MatButtonModule, MatIconModule, MatMenuModule, EmptyState, TableSkeleton, StatusChip],
   templateUrl: './employee-list.html',
   styleUrl: './employee-list.scss',
 })

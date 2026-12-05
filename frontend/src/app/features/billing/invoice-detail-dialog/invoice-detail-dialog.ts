@@ -8,6 +8,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Role } from '../../../core/auth/models/role.enum';
 import { BillingService } from '../billing.service';
+import { InvoicePrintService } from '../invoice-print.service';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 import { Invoice, PaymentReceipt } from '../models/invoice.model';
 
 export interface InvoiceDetailDialogData {
@@ -24,6 +26,7 @@ export interface InvoiceDetailDialogData {
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    StatusChip,
   ],
   templateUrl: './invoice-detail-dialog.html',
   styleUrl: './invoice-detail-dialog.scss',
@@ -37,6 +40,17 @@ export class InvoiceDetailDialog {
   /** paymentId -> receipt (null once loaded with none, undefined while loading). */
   protected readonly receipts = signal<Record<number, PaymentReceipt | null>>({});
   protected readonly uploading = signal<number | null>(null);
+  protected readonly printing = signal(false);
+  private readonly printer = inject(InvoicePrintService);
+
+  protected async print(): Promise<void> {
+    this.printing.set(true);
+    try {
+      await this.printer.print(this.data.invoice);
+    } finally {
+      this.printing.set(false);
+    }
+  }
 
   protected readonly canScan = computed(() => {
     const role = this.authService.currentUser()?.role;

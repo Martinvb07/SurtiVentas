@@ -1,23 +1,24 @@
 <section class="dash">
-  <header class="dash-head">
-    <div>
-      <h1 class="dash-title">Panel de Facturación</h1>
-      <p class="dash-sub">Cobro y cartera — {{ auth.currentUser()?.fullName }}</p>
-    </div>
-  </header>
+  <sv-dash-hero panel="Panel de Facturación" sub="Cobro y cartera">
+    <a mat-flat-button class="new-button" routerLink="/app/billing/billable">
+      <mat-icon>point_of_sale</mat-icon>
+      Facturar
+    </a>
+  </sv-dash-hero>
 
   @if (loading()) {
-    <div class="dash-loading">Cargando cartera…</div>
+    <sv-dash-skeleton />
   } @else if (data(); as d) {
+    <sv-dash-alerts [alerts]="alerts()" />
     <div class="dash-kpis">
-      <app-kpi-card icon="request_quote" tone="primary" label="Pedidos por facturar" [value]="d.ordersToBill" />
+      <app-kpi-card icon="request_quote" tone="primary" label="Pedidos por facturar" route="/app/billing/billable" [value]="d.ordersToBill" />
       <app-kpi-card
         icon="account_balance_wallet"
         tone="warning"
-        label="Cartera total"
-        [value]="d.totalReceivables | currency: 'COP' : 'symbol-narrow' : '1.0-0'"
+        label="Cartera total" route="/app/billing/invoices"
+        [value]="d.totalReceivables" money
       />
-      <app-kpi-card icon="gpp_bad" tone="danger" label="Clientes sobre su cupo" [value]="d.customersOverLimit" />
+      <app-kpi-card icon="gpp_bad" tone="danger" label="Clientes sobre su cupo" route="/app/customers" [value]="d.customersOverLimit" />
       <app-kpi-card icon="paid" tone="success" label="Pagados este mes" [value]="d.paidThisMonth" />
     </div>
 

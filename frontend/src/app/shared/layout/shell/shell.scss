@@ -18,3 +18,42 @@
   min-width: 0;
   overflow-x: hidden;
 }
+
+// ---- Compact (< 1024px): sidebar slides in as a drawer ----------------------
+.shell.is-compact {
+  app-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 40;
+    transform: translateX(-105%);
+    transition: transform 0.38s var(--sv-ease-out);
+    box-shadow: none;
+  }
+
+  &.drawer-open app-sidebar {
+    transform: none;
+    box-shadow: 24px 0 60px -20px rgba(0, 0, 0, 0.45);
+  }
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: var(--sv-backdrop);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+
+  .drawer-open & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+// ---- Phone (< 640px): room for the bottom bar --------------------------------
+.shell.is-phone .content {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}

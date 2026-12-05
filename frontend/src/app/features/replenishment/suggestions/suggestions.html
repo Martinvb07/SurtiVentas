@@ -5,12 +5,9 @@
   </div>
 
   @if (loading()) {
-    <div class="loading"><mat-spinner diameter="28" /></div>
+    <div class="table-card"><sv-table-skeleton [cols]="4" [rows]="5" /></div>
   } @else if (groups().length === 0) {
-    <div class="empty">
-      <mat-icon>check_circle</mat-icon>
-      <span>No hay productos por reabastecer: todo el inventario está por encima del mínimo.</span>
-    </div>
+    <sv-empty icon="verified" title="¡Inventario al día!" hint="No hay productos por reabastecer: todo está por encima del mínimo." />
   } @else {
     @for (group of groups(); track group.supplierId) {
       <div class="supplier-card" [class.no-supplier]="group.supplierId == null">

@@ -1,0 +1,137 @@
+:host {
+  display: block;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 24px 26px;
+  border-radius: 20px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(232, 155, 46, 0.35) 0%, transparent 45%),
+    linear-gradient(120deg, #14304f 0%, #1b4a7a 60%, #24609c 100%);
+  box-shadow: var(--sv-shadow-md);
+  animation: sv-fade-up 0.5s var(--sv-ease-out) both;
+}
+
+.hero__deco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
+  }
+
+  span:nth-child(1) {
+    width: 260px;
+    height: 260px;
+    right: -60px;
+    top: -120px;
+    animation: hero-drift 14s ease-in-out infinite;
+  }
+
+  span:nth-child(2) {
+    width: 160px;
+    height: 160px;
+    right: 120px;
+    bottom: -100px;
+    border-color: rgba(232, 155, 46, 0.35);
+    animation: hero-drift 11s ease-in-out infinite reverse;
+  }
+
+  span:nth-child(3) {
+    width: 10px;
+    height: 10px;
+    right: 220px;
+    top: 26px;
+    background: var(--sv-amber);
+    border: none;
+    animation: hero-blink 3s ease-in-out infinite;
+  }
+}
+
+@keyframes hero-drift {
+  50% {
+    transform: translate(-14px, 10px) scale(1.05);
+  }
+}
+
+@keyframes hero-blink {
+  50% {
+    opacity: 0.3;
+    transform: scale(0.7);
+  }
+}
+
+.hero__text {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+}
+
+.hero__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.hero__sun {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: #f3c376;
+  font-variation-settings: 'FILL' 1;
+  animation: sv-spin 18s linear infinite;
+}
+
+.hero__title {
+  margin: 6px 0 4px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+
+.hero__sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.78);
+
+  strong {
+    color: #fff;
+  }
+}
+
+.hero__actions {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  &:empty {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero {
+    padding: 20px;
+    border-radius: 16px;
+  }
+
+  .hero__title {
+    font-size: 21px;
+  }
+}

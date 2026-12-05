@@ -9,6 +9,7 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { statusDef } from '../../../shared/ui/status-chip/status-chip';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Role } from '../../../core/auth/models/role.enum';
 import { OrdersService } from '../orders.service';
@@ -16,6 +17,11 @@ import { Order, OrderStatus } from '../models/order.model';
 import { OrderDetailDialog } from '../order-detail-dialog/order-detail-dialog';
 import { OrderForm, OrderFormResult } from '../order-form/order-form';
 import { OrderTransitionDialog } from '../order-transition-dialog/order-transition-dialog';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
+import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
+import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
 
 @Component({
   selector: 'app-order-list',
@@ -29,6 +35,9 @@ import { OrderTransitionDialog } from '../order-transition-dialog/order-transiti
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
+    EmptyState,
+    TableSkeleton,
+    StatusChip,
   ],
   templateUrl: './order-list.html',
   styleUrl: './order-list.scss',
@@ -46,9 +55,9 @@ export class OrderList {
     'ASIGNADO_RUTA', 'ENTREGADO', 'NOVEDAD', 'FACTURADO', 'PAGADO', 'CARTERA_PENDIENTE', 'CANCELADO',
   ];
 
-  protected readonly status = signal<OrderStatus | null>(null);
+  protected readonly status = persistedSignal<OrderStatus | null>('orders.status', null);
   protected readonly pageIndex = signal(0);
-  protected readonly pageSize = signal(20);
+  protected readonly pageSize = persistedSignal('orders.pageSize', 20);
 
   protected readonly orders = signal<Order[]>([]);
   protected readonly totalElements = signal(0);
@@ -60,6 +69,8 @@ export class OrderList {
   });
 
   constructor() {
+    handleListQuery({ create: () => this.canCreate() && this.openCreateDialog() });
+
     effect(() => {
       const params = { page: this.pageIndex(), size: this.pageSize(), status: this.status() };
       this.loading.set(true);
@@ -73,6 +84,8 @@ export class OrderList {
       });
     });
   }
+
+  protected readonly statusLabel = (s: OrderStatus) => statusDef('order', s).label;
 
   protected onPage(event: PageEvent): void {
     this.pageIndex.set(event.pageIndex);

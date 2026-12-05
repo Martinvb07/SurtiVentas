@@ -1,8 +1,14 @@
 <div class="topbar">
+  @if (layout.compact()) {
+    <button mat-icon-button class="menu-button" (click)="layout.toggleDrawer()" aria-label="Abrir menú">
+      <mat-icon>{{ layout.drawerOpen() ? 'menu_open' : 'menu' }}</mat-icon>
+    </button>
+  }
+
   @let current = page();
   <div class="title">
     <span class="page-icon"><mat-icon>{{ current.icon }}</mat-icon></span>
-    <div>
+    <div class="title-text">
       <div class="crumb">{{ current.section }}</div>
       <!-- Re-created on every page change so the title animates in. -->
       @for (t of [current.title]; track t) {
@@ -13,10 +19,16 @@
 
   <div class="spacer"></div>
 
+  <button type="button" class="search-pill" (click)="shortcuts.openPalette()" aria-label="Buscar (Ctrl+K)">
+    <mat-icon>search</mat-icon>
+    <span class="search-pill__text">Buscar…</span>
+    <span class="search-pill__keys"><kbd>{{ shortcuts.modKey }}</kbd><kbd>K</kbd></span>
+  </button>
+
   @if (!connectivity.online()) {
     <span class="conn-chip" aria-label="Sin conexión">
       <mat-icon>cloud_off</mat-icon>
-      Sin conexión
+      <span class="conn-chip__text">Sin conexión</span>
     </span>
   }
 
@@ -62,45 +74,104 @@
 
   <button
     mat-icon-button
+    class="theme-button"
+    (click)="theme.toggle()"
+    [attr.aria-label]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+    [matTooltip]="theme.isDark() ? 'Modo claro (Alt+T)' : 'Modo oscuro (Alt+T)'"
+  >
+    @for (icon of [theme.isDark() ? 'light_mode' : 'dark_mode']; track icon) {
+      <mat-icon class="theme-icon">{{ icon }}</mat-icon>
+    }
+  </button>
+
+  <button
+    mat-icon-button
     class="bell-button"
     [matMenuTriggerFor]="notifMenu"
     (menuOpened)="onNotificationsOpened()"
     aria-label="Notificaciones"
   >
-    <mat-icon
-      [matBadge]="notifications.unreadCount()"
-      [matBadgeHidden]="notifications.unreadCount() === 0"
-      matBadgeColor="warn"
-      matBadgeSize="small"
-      >notifications</mat-icon
-    >
+    @for (r of [ringing()]; track r) {
+      <mat-icon
+        [class.ring]="r > 0"
+        [matBadge]="notifications.unreadCount()"
+        [matBadgeHidden]="notifications.unreadCount() === 0"
+        matBadgeColor="warn"
+        matBadgeSize="small"
+        >notifications</mat-icon
+      >
+    }
   </button>
 
   <mat-menu #notifMenu="matMenu" class="notif-menu" xPosition="before">
-    <div class="notif-head">Notificaciones</div>
-    @if (notifications.notifications().length) {
-      @for (n of notifications.notifications(); track n.timestamp) {
-        <div class="notif-item" [class.unread]="!n.read">
-          <div class="notif-title">{{ n.title }}</div>
-          <div class="notif-msg">{{ n.message }}</div>
-          <div class="notif-time">{{ n.timestamp | date: 'short' }}</div>
-        </div>
+    <div class="notif-head" (click)="$event.stopPropagation()">
+      <span>Notificaciones</span>
+      @if (notifications.unreadCount() > 0) {
+        <button type="button" class="notif-link" (click)="notifications.markAllRead()">Marcar leídas</button>
+      } @else if (notifications.notifications().length) {
+        <button type="button" class="notif-link" (click)="notifications.clear()">Limpiar</button>
       }
+    </div>
+    @if (notifications.notifications().length) {
+      <div class="notif-list">
+        @for (n of notifications.notifications(); track n.timestamp + n.title) {
+          @let l = look(n.type);
+          <button type="button" class="notif-item" [class.unread]="!n.read" (click)="openNotification(n)">
+            <span class="notif-icon" [class]="'notif-icon tone-' + l.tone"><mat-icon>{{ l.icon }}</mat-icon></span>
+            <span class="notif-body">
+              <span class="notif-title">{{ n.title }}</span>
+              <span class="notif-msg">{{ n.message }}</span>
+              <span class="notif-time">{{ ago(n.timestamp) }}</span>
+            </span>
+            @if (!n.read) {
+              <span class="notif-dot"></span>
+            }
+          </button>
+        }
+      </div>
     } @else {
       <div class="notif-empty">
-        <mat-icon>notifications_none</mat-icon>
-        <span>No tienes notificaciones</span>
+        <span class="notif-empty__icon"><mat-icon>notifications_paused</mat-icon></span>
+        <strong>Todo tranquilo</strong>
+        <span>Aquí te avisamos de pedidos nuevos, entregas, novedades y stock bajo.</span>
       </div>
     }
   </mat-menu>
 
-  <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="Cuenta">
+  <button mat-icon-button class="avatar-button" [matMenuTriggerFor]="userMenu" aria-label="Cuenta">
     <div class="avatar">
       {{ (authService.currentUser()?.fullName ?? '??').slice(0, 2) }}
     </div>
   </button>
 
-  <mat-menu #userMenu="matMenu">
+  <mat-menu #userMenu="matMenu" class="user-menu" xPosition="before">
+    @if (authService.currentUser(); as u) {
+      <div class="user-card" (click)="$event.stopPropagation()">
+        <div class="avatar avatar--lg">{{ u.fullName.slice(0, 2) }}</div>
+        <div>
+          <div class="user-card__name">{{ u.fullName }}</div>
+          <div class="user-card__role">{{ roleLabel(u.role) }}</div>
+        </div>
+      </div>
+    }
+    <div class="theme-switch" (click)="$event.stopPropagation()">
+      <span class="theme-switch__label">Tema</span>
+      <div class="theme-switch__seg" role="radiogroup" aria-label="Tema">
+        <button type="button" role="radio" [attr.aria-checked]="theme.preference() === 'light'" [class.on]="theme.preference() === 'light'" (click)="theme.set('light')">
+          <mat-icon>light_mode</mat-icon>
+        </button>
+        <button type="button" role="radio" [attr.aria-checked]="theme.preference() === 'dark'" [class.on]="theme.preference() === 'dark'" (click)="theme.set('dark')">
+          <mat-icon>dark_mode</mat-icon>
+        </button>
+        <button type="button" role="radio" [attr.aria-checked]="theme.preference() === 'system'" [class.on]="theme.preference() === 'system'" (click)="theme.set('system')">
+          <mat-icon>contrast</mat-icon>
+        </button>
+      </div>
+    </div>
+    <button mat-menu-item (click)="shortcuts.openHelp()">
+      <mat-icon>keyboard</mat-icon>
+      <span>Atajos de teclado</span>
+    </button>
     <button mat-menu-item (click)="logout()">
       <mat-icon>logout</mat-icon>
       <span>Cerrar sesión</span>

@@ -17,7 +17,7 @@
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: rgba(27, 74, 122, 0.1);
+  background: var(--sv-primary-bg);
   color: var(--sv-primary);
 
   mat-icon {
@@ -105,7 +105,7 @@ h2[mat-dialog-title] {
 .status-chip.target {
   background: var(--sv-primary);
   border-color: var(--sv-primary);
-  color: #fff;
+  color: var(--sv-on-primary);
 
   &.danger {
     background: var(--sv-danger);

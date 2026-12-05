@@ -1,40 +1,38 @@
 <section class="dash">
-  <header class="dash-head">
-    <div>
-      <h1 class="dash-title">Portal de mi tienda</h1>
-      <p class="dash-sub">{{ summary()?.storeName ?? auth.currentUser()?.fullName }}</p>
-    </div>
-    <button mat-flat-button color="primary" (click)="repeatLast()" [disabled]="repeating() || loading()">
+  <sv-dash-hero panel="Portal de mi tienda" [sub]="summary()?.storeName">
+    <button mat-flat-button class="new-button" (click)="repeatLast()" [disabled]="repeating() || loading()">
       <mat-icon>replay</mat-icon>
       {{ repeating() ? 'Creando…' : 'Repetir último pedido' }}
     </button>
-  </header>
+  </sv-dash-hero>
 
   @if (loading()) {
-    <div class="dash-loading">Cargando tu cuenta…</div>
+    <sv-dash-skeleton />
   } @else if (summary(); as s) {
+    <sv-dash-alerts [alerts]="alerts()" />
     <div class="dash-kpis">
       <app-kpi-card
         icon="account_balance_wallet"
         [tone]="s.currentDebt > 0 ? 'warning' : 'success'"
         label="Saldo actual"
-        [value]="s.currentDebt | currency: 'COP' : 'symbol-narrow' : '1.0-0'"
+        [value]="s.currentDebt" money
       />
       <app-kpi-card
         icon="credit_score"
         [tone]="s.overLimit ? 'danger' : 'neutral'"
         label="Cupo disponible"
-        [value]="s.availableCredit | currency: 'COP' : 'symbol-narrow' : '1.0-0'"
+        [value]="s.availableCredit" money
         [hint]="s.overLimit ? 'Estás sobre tu cupo' : undefined"
       />
       <app-kpi-card
         icon="receipt_long"
         [tone]="s.overdueInvoices > 0 ? 'danger' : 'primary'"
         label="Facturas pendientes"
+        route="/app/portal/invoices"
         [value]="s.pendingInvoices"
         [hint]="s.overdueInvoices > 0 ? s.overdueInvoices + ' vencida(s)' : undefined"
       />
-      <app-kpi-card icon="shopping_bag" tone="neutral" label="Pedidos totales" [value]="s.totalOrders" />
+      <app-kpi-card icon="shopping_bag" tone="neutral" label="Pedidos totales" route="/app/portal/orders" [value]="s.totalOrders" />
     </div>
 
     <p class="dash-section-title">Acciones</p>
@@ -61,7 +59,7 @@
                   <div class="dash-list-primary">{{ o.orderNumber }}</div>
                   <div class="dash-list-secondary">{{ o.createdAt | date: 'dd/MM/yyyy' }}</div>
                 </div>
-                <span class="dash-chip" [class]="'is-' + statusTone(o.status)">{{ statusLabel(o.status) }}</span>
+                <sv-status kind="order" [value]="o.status" />
                 <span class="dash-list-amount numeric">{{
                   o.totalAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0'
                 }}</span>

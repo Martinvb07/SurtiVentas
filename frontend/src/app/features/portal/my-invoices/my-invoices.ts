@@ -5,10 +5,13 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
 import { Invoice, InvoiceStatus } from '../../billing/models/invoice.model';
 import { PortalService } from '../portal.service';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 
 @Component({
   selector: 'app-my-invoices',
-  imports: [CurrencyPipe, DatePipe, MatTableModule, MatPaginatorModule, MatIconModule],
+  imports: [CurrencyPipe, DatePipe, MatTableModule, MatPaginatorModule, MatIconModule, EmptyState, TableSkeleton, StatusChip],
   templateUrl: './my-invoices.html',
   styleUrl: './my-invoices.scss',
 })

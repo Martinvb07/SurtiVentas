@@ -6,6 +6,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { LayoutService } from '../../../core/ui/layout.service';
 import { Role } from '../../../core/auth/models/role.enum';
 import { NAV_SECTIONS, NavEntry, NavGroup, NavSection, isNavGroup } from './nav-config';
 
@@ -21,7 +22,10 @@ export class Sidebar {
   protected readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected readonly collapsed = signal(localStorage.getItem(COLLAPSE_STORAGE_KEY) === '1');
+  protected readonly layout = inject(LayoutService);
+  private readonly collapsedPref = signal(localStorage.getItem(COLLAPSE_STORAGE_KEY) === '1');
+  /** The drawer on small screens is always expanded. */
+  protected readonly collapsed = computed(() => this.collapsedPref() && !this.layout.compact());
   protected readonly openGroups = signal<Record<string, boolean>>({});
 
   private readonly currentUrl = toSignal(
@@ -92,7 +96,7 @@ export class Sidebar {
   }
 
   private setCollapsed(value: boolean): void {
-    this.collapsed.set(value);
+    this.collapsedPref.set(value);
     localStorage.setItem(COLLAPSE_STORAGE_KEY, value ? '1' : '0');
   }
 

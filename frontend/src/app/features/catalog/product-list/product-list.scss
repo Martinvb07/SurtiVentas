@@ -71,9 +71,18 @@
   background: var(--sv-success-bg);
   color: var(--sv-success);
 
+  gap: 3px;
+
+  .mat-icon {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+  }
+
   &.low {
-    background: var(--sv-warning-bg);
-    color: var(--sv-warning-ink);
+    background: var(--sv-danger-bg);
+    color: var(--sv-danger);
+    animation: sv-breathe 2.4s ease-in-out infinite;
   }
 }
 

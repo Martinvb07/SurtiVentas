@@ -12,10 +12,11 @@ import { Role } from '../../../core/auth/models/role.enum';
 import { SuppliersService } from '../suppliers.service';
 import { Supplier, SupplierProduct } from '../models/supplier.model';
 import { SupplierProductForm } from '../supplier-product-form/supplier-product-form';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 
 @Component({
   selector: 'app-supplier-catalog',
-  imports: [CurrencyPipe, MatTableModule, MatButtonModule, MatIconModule, MatMenuModule],
+  imports: [CurrencyPipe, MatTableModule, MatButtonModule, MatIconModule, MatMenuModule, EmptyState],
   templateUrl: './supplier-catalog.html',
   styleUrl: './supplier-catalog.scss',
 })

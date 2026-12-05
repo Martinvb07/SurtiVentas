@@ -1,0 +1,54 @@
+<div class="cp">
+  <div class="cp__search">
+    <mat-icon>search</mat-icon>
+    <input
+      #input
+      type="text"
+      placeholder="Busca una pantalla, un cliente, un producto o una acción…"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="query()"
+      (input)="onInput(input.value)"
+      (keydown)="onKeydown($event)"
+      aria-label="Buscar"
+    />
+    <kbd>Esc</kbd>
+  </div>
+
+  <div class="cp__list" #list role="listbox">
+    @for (group of grouped(); track group.name) {
+      <div class="cp__group">{{ group.name }}</div>
+      @for (entry of group.items; track entry.item.id) {
+        @let parts = highlight(entry.item.label);
+        <button
+          type="button"
+          role="option"
+          class="cp__item"
+          [class.is-active]="entry.index === active()"
+          [attr.aria-selected]="entry.index === active()"
+          [style.animation-delay.ms]="entry.index * 18"
+          (mouseenter)="setActive(entry.index)"
+          (click)="entry.item.run()"
+        >
+          <span class="cp__icon"><mat-icon>{{ entry.item.icon }}</mat-icon></span>
+          <span class="cp__label">{{ parts.before }}<mark>{{ parts.match }}</mark>{{ parts.after }}</span>
+          @if (entry.item.hint) {
+            <span class="cp__hint">{{ entry.item.hint }}</span>
+          }
+          <mat-icon class="cp__enter">keyboard_return</mat-icon>
+        </button>
+      }
+    } @empty {
+      <div class="cp__empty">
+        <mat-icon>travel_explore</mat-icon>
+        <span>No encontramos nada para “{{ query() }}”.</span>
+      </div>
+    }
+  </div>
+
+  <div class="cp__foot">
+    <span><kbd>↑</kbd><kbd>↓</kbd> moverse</span>
+    <span><kbd>Enter</kbd> abrir</span>
+    <span><kbd>Ctrl</kbd><kbd>K</kbd> abrir desde cualquier pantalla</span>
+  </div>
+</div>

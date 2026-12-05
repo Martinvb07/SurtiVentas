@@ -78,7 +78,7 @@
   }
 
   &.class-B {
-    background: #e8f0f9;
+    background: var(--sv-primary-bg);
     color: var(--sv-primary);
   }
 
@@ -92,8 +92,22 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  .mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    font-variation-settings: 'FILL' 1;
+  }
+
   &.over {
     color: var(--sv-danger);
+    background: var(--sv-danger-bg);
+    padding: 3px 9px 3px 6px;
+    border-radius: 999px;
   }
 }
 

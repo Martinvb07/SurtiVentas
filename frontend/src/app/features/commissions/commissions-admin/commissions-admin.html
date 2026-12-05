@@ -81,8 +81,10 @@
       <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
     </table>
 
-    @if (!loading() && rows().length === 0) {
-      <div class="empty-state">No hay vendedores activos.</div>
+    @if (loading() && rows().length === 0) {
+      <sv-table-skeleton [cols]="5" />
+    } @else if (!loading() && rows().length === 0) {
+      <sv-empty icon="paid" title="No hay vendedores activos" hint="Crea usuarios con rol vendedor para asignarles metas y comisiones." />
     }
   </div>
 </div>

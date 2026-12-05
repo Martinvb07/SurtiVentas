@@ -37,6 +37,94 @@
   --sv-sidebar-active-bg: rgba(232, 155, 46, 0.16);
   --sv-sidebar-active-text: #f3c376;
   --sv-sidebar-hover-bg: rgba(255, 255, 255, 0.06);
+
+  // Derived surfaces and effects (overridden in dark mode below).
+  --sv-on-primary: #ffffff;
+  --sv-primary-bg: #e8f0f9;
+  --sv-info: #3a7bbf;
+  --sv-info-bg: #e6f0fa;
+  --sv-progress: #7a5ea8;
+  --sv-progress-bg: #efe9f8;
+  --sv-border-hover: #b7c3d1;
+  --sv-header-bg: #f7f9fc;
+  --sv-topbar-bg: rgba(255, 255, 255, 0.86);
+  --sv-hover-tint: #f3f7fb;
+  --sv-amber-tint: rgba(232, 155, 46, 0.14);
+  --sv-skeleton-a: #eef2f6;
+  --sv-skeleton-b: #f8fafc;
+  --sv-tooltip-bg: #14304f;
+  --sv-dialog-edge: rgba(255, 255, 255, 0.6);
+  --sv-backdrop: rgba(14, 30, 52, 0.42);
+  --sv-shadow-sm: 0 1px 2px rgba(20, 48, 79, 0.06), 0 1px 3px rgba(20, 48, 79, 0.08);
+  --sv-shadow-md: 0 6px 18px -6px rgba(20, 48, 79, 0.18), 0 2px 6px -2px rgba(20, 48, 79, 0.08);
+  --sv-shadow-lg: 0 22px 48px -14px rgba(20, 48, 79, 0.38), 0 6px 14px -6px rgba(20, 48, 79, 0.14);
+  --sv-amber-glow: 0 8px 20px -8px rgba(232, 155, 46, 0.7);
+  --sv-focus-ring: 0 0 0 4px rgba(27, 74, 122, 0.12);
+
+  color-scheme: light;
+}
+
+// ---- Dark mode ---------------------------------------------------------------
+// Toggled from the user menu (ThemeService adds `sv-dark` to <html>). Navy
+// stays the brand base; surfaces become deep blue-greys and the primary blue
+// is lifted so it still reads as text on dark backgrounds.
+html.sv-dark {
+  color-scheme: dark;
+
+  --sv-navy-900: #0d1b2b;
+  --sv-primary: #6fa6dc;
+  --sv-primary-hover: #8ab8e6;
+  --sv-on-primary: #0d1b2b;
+  --sv-primary-bg: rgba(111, 166, 220, 0.14);
+
+  --sv-bg: #0f1722;
+  --sv-surface: #172231;
+  --sv-ink: #e6edf5;
+  --sv-text-secondary: #a5b4c4;
+  --sv-text-muted: #75879a;
+
+  --sv-border: #243346;
+  --sv-border-strong: #2e4057;
+  --sv-border-hover: #46607f;
+
+  --sv-success: #4cc38a;
+  --sv-success-bg: rgba(76, 195, 138, 0.14);
+  --sv-warning: #f0a44b;
+  --sv-warning-bg: rgba(240, 164, 75, 0.14);
+  --sv-warning-ink: #f3b96a;
+  --sv-danger: #f07a6c;
+  --sv-danger-bg: rgba(240, 122, 108, 0.14);
+  --sv-info: #6fa6dc;
+  --sv-info-bg: rgba(111, 166, 220, 0.14);
+  --sv-progress: #b39ae0;
+  --sv-progress-bg: rgba(179, 154, 224, 0.15);
+
+  --sv-header-bg: #1b2839;
+  --sv-topbar-bg: rgba(23, 34, 49, 0.86);
+  --sv-hover-tint: #1e2c3f;
+  --sv-amber-tint: rgba(232, 155, 46, 0.16);
+  --sv-skeleton-a: #1d2a3b;
+  --sv-skeleton-b: #26364b;
+  --sv-tooltip-bg: #2b3f57;
+  --sv-dialog-edge: rgba(255, 255, 255, 0.06);
+  --sv-backdrop: rgba(3, 8, 15, 0.6);
+  --sv-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --sv-shadow-md: 0 8px 20px -6px rgba(0, 0, 0, 0.5);
+  --sv-shadow-lg: 0 24px 50px -12px rgba(0, 0, 0, 0.65);
+  --sv-focus-ring: 0 0 0 4px rgba(111, 166, 220, 0.18);
+
+  --sv-sidebar-text-muted: #6d8299;
+}
+
+// Smooth cross-fade when the theme is switched (class added for ~400ms only,
+// so normal interactions keep their own timings).
+html.sv-theme-switching,
+html.sv-theme-switching * {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
+    fill 0.35s ease !important;
 }
 
 // Utility for currency/quantity figures — always tabular, per the mockup's

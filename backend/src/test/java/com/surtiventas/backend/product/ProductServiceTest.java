@@ -1,6 +1,7 @@
 package com.surtiventas.backend.product;
 
 import com.surtiventas.backend.common.exception.ApiException;
+import com.surtiventas.backend.notification.NotificationService;
 import com.surtiventas.backend.security.CustomUserDetails;
 import com.surtiventas.backend.user.Role;
 import com.surtiventas.backend.user.User;
@@ -19,7 +20,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
 
@@ -33,6 +33,8 @@ class ProductServiceTest {
     private StockMovementRepository stockMovementRepository;
     @Mock
     private ProductBatchRepository productBatchRepository;
+    @Mock
+    private NotificationService notificationService;
 
     private ProductService productService;
     private CustomUserDetails actingUser;
@@ -40,7 +42,7 @@ class ProductServiceTest {
     @BeforeEach
     void setUp() {
         productService = new ProductService(productRepository, categoryRepository, unitOfMeasureRepository,
-                stockMovementRepository, productBatchRepository);
+                stockMovementRepository, productBatchRepository, notificationService);
 
         User user = User.builder().id(1L).email("bodeguero@surtiventas.com").fullName("Bodeguero Uno")
                 .role(Role.BODEGUERO).active(true).build();
@@ -95,5 +97,31 @@ class ProductServiceTest {
     void isLowStockReflectsStockAtOrBelowMinimum() {
         assertThat(sampleProduct(5).isLowStock()).isTrue();
         assertThat(sampleProduct(6).isLowStock()).isFalse();
+    }
+
+    @Test
+    void adjustStockAlertsOnceWhenCrossingTheMinimum() {
+        Product product = sampleProduct(7);
+        when(productRepository.findWithAssociationsById(10L)).thenReturn(Optional.of(product));
+        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(productRepository.applyStockDelta(10L, -3)).thenReturn(1);
+        when(productRepository.findStockById(10L)).thenReturn(4);
+
+        productService.adjustStock(10L, -3, "Venta", actingUser);
+
+        verify(notificationService).onLowStock(product);
+    }
+
+    @Test
+    void adjustStockDoesNotRepeatTheAlertWhenAlreadyLow() {
+        Product product = sampleProduct(4);
+        when(productRepository.findWithAssociationsById(10L)).thenReturn(Optional.of(product));
+        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(productRepository.applyStockDelta(10L, -1)).thenReturn(1);
+        when(productRepository.findStockById(10L)).thenReturn(3);
+
+        productService.adjustStock(10L, -1, "Venta", actingUser);
+
+        verify(notificationService, never()).onLowStock(any());
     }
 }
