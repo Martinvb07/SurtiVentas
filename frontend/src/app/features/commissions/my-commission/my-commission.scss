@@ -159,3 +159,45 @@
   font-size: 13px;
   background: var(--sv-bg);
 }
+
+.origin-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.origin {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--sv-radius-lg, 14px);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+
+  > mat-icon {
+    color: var(--sv-amber);
+  }
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .k {
+    font-size: 12px;
+    color: var(--sv-text-secondary);
+  }
+
+  .v {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--sv-ink);
+  }
+
+  .rate {
+    font-size: 12px;
+    color: var(--sv-text-muted);
+  }
+}

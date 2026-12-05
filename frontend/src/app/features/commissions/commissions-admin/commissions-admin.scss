@@ -148,3 +148,24 @@ th.mat-mdc-header-cell.numeric,
   color: var(--sv-text-muted);
   font-size: 13px;
 }
+
+.split {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--sv-text-muted);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  mat-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+  }
+}

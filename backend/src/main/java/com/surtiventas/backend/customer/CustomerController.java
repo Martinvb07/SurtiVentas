@@ -41,8 +41,9 @@ public class CustomerController {
             @RequestParam(required = false) CustomerClassification classification,
             @RequestParam(required = false) Boolean active,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long sellerId,
             Pageable pageable) {
-        Page<CustomerResponse> page = customerService.search(classification, active, search, pageable)
+        Page<CustomerResponse> page = customerService.search(classification, active, search, sellerId, pageable)
                 .map(customerMapper::toResponse);
         return ResponseEntity.ok(page);
     }

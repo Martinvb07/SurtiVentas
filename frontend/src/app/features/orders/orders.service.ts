@@ -7,6 +7,8 @@ import {
   Order,
   OrderCreateRequest,
   OrderHistoryEntry,
+  OrderLineRequest,
+  OrderOrigin,
   OrderStatus,
   OrderTransitionRequest,
 } from './models/order.model';
@@ -17,6 +19,8 @@ export interface OrderSearchParams {
   customerId?: number | null;
   status?: OrderStatus | null;
   assignedDriverId?: number | null;
+  sellerId?: number | null;
+  origin?: OrderOrigin | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -33,6 +37,8 @@ export class OrdersService {
     if (params.customerId != null) httpParams = httpParams.set('customerId', params.customerId);
     if (params.status) httpParams = httpParams.set('status', params.status);
     if (params.assignedDriverId != null) httpParams = httpParams.set('assignedDriverId', params.assignedDriverId);
+    if (params.sellerId != null) httpParams = httpParams.set('sellerId', params.sellerId);
+    if (params.origin) httpParams = httpParams.set('origin', params.origin);
 
     return this.http.get<Page<Order>>(`${this.baseUrl}/orders`, { params: httpParams });
   }
@@ -47,6 +53,11 @@ export class OrdersService {
 
   create(request: OrderCreateRequest): Observable<Order> {
     return this.http.post<Order>(`${this.baseUrl}/orders`, request);
+  }
+
+  /** The salesperson adjusts a store's catalog order before confirming it. */
+  updateLines(id: number, lines: OrderLineRequest[]): Observable<Order> {
+    return this.http.put<Order>(`${this.baseUrl}/orders/${id}/lines`, { lines });
   }
 
   transition(id: number, request: OrderTransitionRequest): Observable<Order> {

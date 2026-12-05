@@ -44,6 +44,7 @@ const TABS: Record<Role, Tab[]> = {
   ],
   [Role.COMPRADOR]: [
     { label: 'Inicio', icon: 'space_dashboard', route: '/app' },
+    { label: 'Pedir', icon: 'storefront', route: '/app/portal/catalog' },
     { label: 'Pedidos', icon: 'shopping_cart', route: '/app/portal/orders' },
     { label: 'Facturas', icon: 'receipt_long', route: '/app/portal/invoices' },
   ],

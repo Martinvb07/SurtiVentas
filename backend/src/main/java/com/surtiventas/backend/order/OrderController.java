@@ -2,6 +2,7 @@ package com.surtiventas.backend.order;
 
 import com.surtiventas.backend.order.dto.OrderCreateRequest;
 import com.surtiventas.backend.order.dto.OrderHistoryEntryResponse;
+import com.surtiventas.backend.order.dto.OrderLinesUpdateRequest;
 import com.surtiventas.backend.order.dto.OrderResponse;
 import com.surtiventas.backend.order.dto.OrderTransitionRequest;
 import com.surtiventas.backend.security.CustomUserDetails;
@@ -17,6 +18,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -39,8 +41,10 @@ public class OrderController {
             @RequestParam(required = false) Long customerId,
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) Long assignedDriverId,
+            @RequestParam(required = false) Long sellerId,
+            @RequestParam(required = false) OrderOrigin origin,
             Pageable pageable) {
-        Page<OrderResponse> page = orderService.search(customerId, status, assignedDriverId, pageable)
+        Page<OrderResponse> page = orderService.search(customerId, status, assignedDriverId, sellerId, origin, pageable)
                 .map(orderMapper::toSummaryResponse);
         return ResponseEntity.ok(page);
     }
@@ -66,6 +70,15 @@ public class OrderController {
                                                  @AuthenticationPrincipal CustomUserDetails actingUser) {
         Order order = orderService.create(request, actingUser);
         return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toResponse(order));
+    }
+
+    /** The salesperson adjusts a store's portal order before confirming it. */
+    @PutMapping("/{id}/lines")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'VENDEDOR')")
+    public ResponseEntity<OrderResponse> updateLines(@PathVariable Long id,
+                                                     @Valid @RequestBody OrderLinesUpdateRequest request,
+                                                     @AuthenticationPrincipal CustomUserDetails actingUser) {
+        return ResponseEntity.ok(orderMapper.toResponse(orderService.updateLines(id, request.lines(), actingUser)));
     }
 
     @PostMapping("/{id}/transition")

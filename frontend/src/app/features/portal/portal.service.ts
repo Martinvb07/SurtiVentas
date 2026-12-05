@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { Page } from '../../core/models/page.model';
 import { Invoice } from '../billing/models/invoice.model';
 import { Order } from '../orders/models/order.model';
-import { PortalSummary } from './models/portal.model';
+import { CatalogProduct, PortalSummary } from './models/portal.model';
 
 @Injectable({ providedIn: 'root' })
 export class PortalService {
@@ -24,6 +24,22 @@ export class PortalService {
   invoices(page = 0, size = 20): Observable<Page<Invoice>> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<Page<Invoice>>(`${this.baseUrl}/invoices`, { params });
+  }
+
+  catalog(params: { categoryId?: number | null; search?: string; usual?: boolean; page?: number; size?: number }): Observable<Page<CatalogProduct>> {
+    let p = new HttpParams().set('page', params.page ?? 0).set('size', params.size ?? 48).set('sort', 'name,asc');
+    if (params.categoryId != null) p = p.set('categoryId', params.categoryId);
+    if (params.search?.trim()) p = p.set('search', params.search.trim());
+    if (params.usual) p = p.set('usual', true);
+    return this.http.get<Page<CatalogProduct>>(`${this.baseUrl}/catalog`, { params: p });
+  }
+
+  placeOrder(lines: { productId: number; quantity: number }[], clientRequestId: string): Observable<Order> {
+    return this.http.post<Order>(`${this.baseUrl}/orders`, { lines, clientRequestId });
+  }
+
+  cancelOrder(id: number): Observable<Order> {
+    return this.http.post<Order>(`${this.baseUrl}/orders/${id}/cancel`, {});
   }
 
   repeatLastOrder(): Observable<Order> {

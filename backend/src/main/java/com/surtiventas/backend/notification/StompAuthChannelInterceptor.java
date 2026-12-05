@@ -67,6 +67,9 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
                 || !(auth.getPrincipal() instanceof CustomUserDetails principal)) {
             throw new IllegalArgumentException("No autenticado");
         }
+        if (destination.equals(NotificationService.userTopic(principal.getId()))) {
+            return; // their own personal channel
+        }
         Role role = principal.getUser().getRole();
         String requestedRole = destination.substring(ROLE_TOPIC_PREFIX.length());
         if (role != Role.ADMINISTRADOR && !role.name().equals(requestedRole)) {

@@ -17,6 +17,8 @@ public record SalesGoalRequest(
         @NotNull @Pattern(regexp = "\\d{4}-\\d{2}", message = "El mes debe tener formato YYYY-MM") String month,
         @NotNull @PositiveOrZero BigDecimal targetAmount,
         @NotNull @DecimalMin("0.0") @DecimalMax("100.0") BigDecimal commissionRate,
-        @NotNull @DecimalMin("0.0") @DecimalMax("100.0") BigDecimal bonusRate
+        @NotNull @DecimalMin("0.0") @DecimalMax("100.0") BigDecimal bonusRate,
+        /** % paid on orders the stores placed from the catalog; null keeps 0. */
+        @DecimalMin("0.0") @DecimalMax("100.0") BigDecimal portalCommissionRate
 ) {
 }

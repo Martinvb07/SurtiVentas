@@ -12,6 +12,8 @@ public interface OrderMapper {
     @Mapping(target = "customerId", source = "customer.id")
     @Mapping(target = "customerName", source = "customer.storeName")
     @Mapping(target = "createdById", source = "createdBy.id")
+    @Mapping(target = "sellerId", source = "seller.id")
+    @Mapping(target = "sellerName", source = "seller.fullName")
     @Mapping(target = "assignedDriverId", source = "assignedDriver.id")
     @Mapping(target = "assignedDriverName", source = "assignedDriver.fullName")
     OrderResponse toResponse(Order order);
@@ -25,6 +27,8 @@ public interface OrderMapper {
     @Mapping(target = "customerId", source = "customer.id")
     @Mapping(target = "customerName", source = "customer.storeName")
     @Mapping(target = "createdById", source = "createdBy.id")
+    @Mapping(target = "sellerId", source = "seller.id")
+    @Mapping(target = "sellerName", source = "seller.fullName")
     @Mapping(target = "assignedDriverId", source = "assignedDriver.id")
     @Mapping(target = "assignedDriverName", source = "assignedDriver.fullName")
     @Mapping(target = "lines", expression = "java(java.util.List.of())")

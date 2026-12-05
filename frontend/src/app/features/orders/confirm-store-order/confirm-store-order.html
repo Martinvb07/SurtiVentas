@@ -1,0 +1,78 @@
+<h2 mat-dialog-title class="sv-dialog-title-row">
+  <span>Pedido de {{ data.order.customerName }}</span>
+  <sv-status kind="order" [value]="data.order.status" />
+</h2>
+
+<mat-dialog-content>
+  <p class="cs-origin">
+    <mat-icon>storefront</mat-icon>
+    La tienda lo hizo desde el catálogo · {{ data.order.createdAt | date: "d MMM, h:mm a" }}
+    <span class="numeric">· {{ data.order.orderNumber }}</span>
+  </p>
+
+  <ul class="cs-lines">
+    @for (l of lines(); track l.productId) {
+      <li [class.is-added]="l.added">
+        <div class="cs-line__main">
+          <strong>{{ l.name }}</strong>
+          <span class="numeric">
+            {{ l.sku }} · {{ l.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+            @if (l.added) {
+              · <em>agregado por ti</em>
+            }
+          </span>
+        </div>
+        <div class="cs-stepper">
+          <button mat-icon-button (click)="step(l, -1)" [attr.aria-label]="'Quitar uno de ' + l.name">
+            <mat-icon>{{ l.quantity === 1 ? 'delete_outline' : 'remove' }}</mat-icon>
+          </button>
+          <span class="numeric">{{ l.quantity }}</span>
+          <button mat-icon-button (click)="step(l, 1)" [attr.aria-label]="'Agregar uno de ' + l.name">
+            <mat-icon>add</mat-icon>
+          </button>
+        </div>
+        <span class="cs-line__total numeric">{{ l.price * l.quantity | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+      </li>
+    }
+  </ul>
+
+  <mat-form-field appearance="outline" class="cs-add" subscriptSizing="dynamic">
+    <mat-label>Sugerirle otro producto</mat-label>
+    <mat-icon matPrefix>add_shopping_cart</mat-icon>
+    <input matInput [ngModel]="query()" (ngModelChange)="query.set($event)" [matAutocomplete]="auto" />
+    <mat-autocomplete #auto="matAutocomplete" (optionSelected)="addProduct($event.option.value)">
+      @for (p of suggestions(); track p.id) {
+        <mat-option [value]="p">
+          {{ p.name }} · <span class="numeric">{{ p.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+        </mat-option>
+      }
+    </mat-autocomplete>
+  </mat-form-field>
+
+  <div class="cs-total">
+    <span>Total @if (changed()) { <em>(con tus ajustes)</em> }</span>
+    <strong class="numeric">{{ total() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+  </div>
+
+  <mat-form-field appearance="outline" class="cs-note" subscriptSizing="dynamic">
+    <mat-label>{{ rejecting() ? 'Motivo del rechazo (la tienda lo verá)' : 'Nota (opcional)' }}</mat-label>
+    <input matInput [ngModel]="note()" (ngModelChange)="note.set($event)" maxlength="250" />
+  </mat-form-field>
+
+  @if (error()) {
+    <p class="cs-error"><mat-icon>error_outline</mat-icon>{{ error() }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="cs-actions">
+  <button mat-button class="cs-reject" (click)="reject()" [disabled]="busy() !== null">
+    <mat-icon>block</mat-icon>
+    {{ rejecting() ? (busy() === 'reject' ? 'Rechazando…' : 'Sí, rechazar') : 'Rechazar' }}
+  </button>
+  <span class="spacer"></span>
+  <button mat-button mat-dialog-close [disabled]="busy() !== null">Después</button>
+  <button mat-flat-button class="new-button" (click)="confirm()" [disabled]="busy() !== null || !lines().length">
+    <mat-icon>task_alt</mat-icon>
+    {{ busy() === 'confirm' ? 'Confirmando…' : 'Confirmar pedido' }}
+  </button>
+</mat-dialog-actions>

@@ -123,6 +123,18 @@
   &:empty {
     display: none;
   }
+
+  // Secondary action on the dark hero (e.g. "Repetir último pedido").
+  ::ng-deep .hero-ghost {
+    color: #fff !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+    border-radius: 12px !important;
+    font-weight: 700;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1) !important;
+    }
+  }
 }
 
 @media (max-width: 600px) {

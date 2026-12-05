@@ -15,6 +15,12 @@ import { Role } from '../../../core/auth/models/role.enum';
 import { OrdersService } from '../orders.service';
 import { Order, OrderStatus } from '../models/order.model';
 import { OrderDetailDialog } from '../order-detail-dialog/order-detail-dialog';
+import {
+  ConfirmStoreOrder,
+  ConfirmStoreOrderData,
+  ConfirmStoreOrderResult,
+} from '../confirm-store-order/confirm-store-order';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { OrderForm, OrderFormResult } from '../order-form/order-form';
 import { OrderTransitionDialog } from '../order-transition-dialog/order-transition-dialog';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
@@ -35,6 +41,7 @@ import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
+    MatTooltipModule,
     EmptyState,
     TableSkeleton,
     StatusChip,
@@ -51,7 +58,7 @@ export class OrderList {
   protected readonly displayedColumns = ['orderNumber', 'customerName', 'status', 'totalAmount', 'createdAt', 'actions'];
 
   protected readonly statusOptions: OrderStatus[] = [
-    'CREADO', 'PENDIENTE_APROBACION', 'APROBADO', 'EN_ALISTAMIENTO', 'ALISTADO',
+    'POR_CONFIRMAR', 'CREADO', 'PENDIENTE_APROBACION', 'APROBADO', 'EN_ALISTAMIENTO', 'ALISTADO',
     'ASIGNADO_RUTA', 'ENTREGADO', 'NOVEDAD', 'FACTURADO', 'PAGADO', 'CARTERA_PENDIENTE', 'CANCELADO',
   ];
 
@@ -62,6 +69,16 @@ export class OrderList {
   protected readonly orders = signal<Order[]>([]);
   protected readonly totalElements = signal(0);
   protected readonly loading = signal(false);
+
+  /** Catalog orders from this salesperson's stores waiting for them to confirm. */
+  protected readonly toConfirm = signal(0);
+  private readonly me = computed(() => this.authService.currentUser());
+
+  /** The store's salesperson (or the admin) reviews and confirms catalog orders. */
+  protected canConfirm(o: Order): boolean {
+    const u = this.me();
+    return o.status === 'POR_CONFIRMAR' && !!u && (u.role === Role.ADMINISTRADOR || u.id === o.sellerId);
+  }
 
   protected readonly canCreate = computed(() => {
     const role = this.authService.currentUser()?.role;
@@ -82,6 +99,43 @@ export class OrderList {
         },
         error: () => this.loading.set(false),
       });
+    });
+    this.countToConfirm();
+  }
+
+  private countToConfirm(): void {
+    const u = this.me();
+    if (!u || (u.role !== Role.VENDEDOR && u.role !== Role.ADMINISTRADOR)) return;
+    this.ordersService
+      .search({ status: 'POR_CONFIRMAR', sellerId: u.role === Role.VENDEDOR ? u.id : null, size: 1 })
+      .subscribe({ next: (p) => this.toConfirm.set(p.totalElements), error: () => undefined });
+  }
+
+  protected showToConfirm(): void {
+    this.onStatusChange('POR_CONFIRMAR');
+  }
+
+  protected review(order: Order): void {
+    this.ordersService.getById(order.id).subscribe((full) => {
+      this.dialog
+        .open<ConfirmStoreOrder, ConfirmStoreOrderData, ConfirmStoreOrderResult>(ConfirmStoreOrder, {
+          width: '640px',
+          maxWidth: 'calc(100vw - 24px)',
+          panelClass: 'sv-dialog',
+          data: { order: full },
+          autoFocus: false,
+        })
+        .afterClosed()
+        .subscribe((result) => {
+          if (!result) return;
+          this.refresh();
+          this.countToConfirm();
+          this.snackBar.open(
+            result === 'confirmed'
+              ? `Pedido ${full.orderNumber} confirmado y enviado a facturación`
+              : `Pedido ${full.orderNumber} rechazado`,
+          );
+        });
     });
   }
 
@@ -113,6 +167,10 @@ export class OrderList {
   }
 
   protected viewDetail(order: Order): void {
+    if (this.canConfirm(order)) {
+      this.review(order);
+      return;
+    }
     this.ordersService.getById(order.id).subscribe((full) => {
       this.dialog.open(OrderDetailDialog, { width: '560px', data: { order: full } });
     });

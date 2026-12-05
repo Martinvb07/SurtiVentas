@@ -9,6 +9,7 @@ public record SalesGoalResponse(
         String month,
         BigDecimal targetAmount,
         BigDecimal commissionRate,
-        BigDecimal bonusRate
+        BigDecimal bonusRate,
+        BigDecimal portalCommissionRate
 ) {
 }

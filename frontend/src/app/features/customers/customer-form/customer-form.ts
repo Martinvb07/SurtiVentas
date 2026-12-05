@@ -6,6 +6,10 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Role } from '../../../core/auth/models/role.enum';
+import { UserAccount } from '../../users/models/user-account.model';
+import { UsersService } from '../../users/users.service';
+import { MatIconModule } from '@angular/material/icon';
 import { CustomersService } from '../customers.service';
 import { Customer } from '../models/customer.model';
 
@@ -23,6 +27,7 @@ export interface CustomerFormData {
     MatSelectModule,
     MatCheckboxModule,
     MatButtonModule,
+    MatIconModule,
   ],
   templateUrl: './customer-form.html',
   styleUrl: './customer-form.scss',
@@ -30,6 +35,7 @@ export interface CustomerFormData {
 export class CustomerForm {
   private readonly fb = inject(FormBuilder);
   private readonly customersService = inject(CustomersService);
+  private readonly usersService = inject(UsersService);
   private readonly dialogRef = inject(MatDialogRef<CustomerForm>);
   protected readonly data = inject<CustomerFormData>(MAT_DIALOG_DATA, { optional: true }) ?? {};
 
@@ -46,7 +52,17 @@ export class CustomerForm {
     creditLimit: [this.data.customer?.creditLimit ?? 0, [Validators.required, Validators.min(0)]],
     classification: [this.data.customer?.classification ?? 'C', Validators.required],
     active: [this.data.customer?.active ?? true],
+    sellerId: [this.data.customer?.sellerId ?? (null as number | null)],
   });
+
+  /** Active salespeople to assign the store to. */
+  protected readonly sellers = signal<UserAccount[]>([]);
+
+  constructor() {
+    this.usersService.list().subscribe((users) =>
+      this.sellers.set(users.filter((u) => u.role === Role.VENDEDOR && u.active)),
+    );
+  }
 
   protected submit(): void {
     if (this.form.invalid) {
@@ -70,6 +86,7 @@ export class CustomerForm {
           creditLimit: value.creditLimit,
           classification: value.classification,
           active: value.active,
+          sellerId: value.sellerId,
         })
       : this.customersService.create({
           storeName: value.storeName,
@@ -81,6 +98,7 @@ export class CustomerForm {
           longitude: null,
           creditLimit: value.creditLimit,
           classification: value.classification,
+          sellerId: value.sellerId,
         });
 
     request$.subscribe({

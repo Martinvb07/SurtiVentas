@@ -33,19 +33,31 @@ export class VendedorPanel {
   protected readonly alerts = computed<DashAlert[]>(() => {
     const d = this.data();
     if (!d) return [];
-    const novelties = d.myOrdersByStatus.find((s) => s.key === 'NOVEDAD')?.count ?? 0;
-    return novelties > 0
-      ? [
-          {
-            icon: 'report',
-            tone: 'danger',
-            title: plural(novelties, 'pedido tuyo', 'pedidos tuyos'),
-            text: 'con novedad en la entrega',
-            route: '/app/orders',
-            filters: { 'orders.status': 'NOVEDAD' },
-          },
-        ]
-      : [];
+    const count = (key: string) => d.myOrdersByStatus.find((s) => s.key === key)?.count ?? 0;
+    const list: DashAlert[] = [];
+    const toConfirm = count('POR_CONFIRMAR');
+    if (toConfirm > 0) {
+      list.push({
+        icon: 'storefront',
+        tone: 'warning',
+        title: plural(toConfirm, 'pedido de tus tiendas', 'pedidos de tus tiendas'),
+        text: 'por revisar y confirmar',
+        route: '/app/orders',
+        filters: { 'orders.status': 'POR_CONFIRMAR' },
+      });
+    }
+    const novelties = count('NOVEDAD');
+    if (novelties > 0) {
+      list.push({
+        icon: 'report',
+        tone: 'danger',
+        title: plural(novelties, 'pedido tuyo', 'pedidos tuyos'),
+        text: 'con novedad en la entrega',
+        route: '/app/orders',
+        filters: { 'orders.status': 'NOVEDAD' },
+      });
+    }
+    return list;
   });
 
   protected readonly trendConfig = computed(() => {

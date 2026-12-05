@@ -38,7 +38,13 @@ public class OrderService {
     private final NotificationService notificationService;
 
     public Page<Order> search(Long customerId, OrderStatus status, Long assignedDriverId, Pageable pageable) {
-        return orderRepository.findAll(OrderSpecifications.withFilters(customerId, status, assignedDriverId), pageable);
+        return search(customerId, status, assignedDriverId, null, null, pageable);
+    }
+
+    public Page<Order> search(Long customerId, OrderStatus status, Long assignedDriverId, Long sellerId,
+                              OrderOrigin origin, Pageable pageable) {
+        return orderRepository.findAll(
+                OrderSpecifications.withFilters(customerId, status, assignedDriverId, sellerId, origin), pageable);
     }
 
     public Order findById(Long id) {
@@ -70,16 +76,92 @@ public class OrderService {
         }
         User user = actingUser.getUser();
 
+        // A store ordering from the portal: the order is credited to (and must
+        // be confirmed by) the store's salesperson. Without an assigned
+        // salesperson it goes straight to billing.
+        boolean fromPortal = user.getRole() == Role.COMPRADOR;
+        User seller = fromPortal ? customer.getSeller() : user;
+        OrderStatus initialStatus = fromPortal && seller != null ? OrderStatus.POR_CONFIRMAR : OrderStatus.CREADO;
+
         Order order = Order.builder()
                 .orderNumber(generateOrderNumber())
                 .customer(customer)
                 .clientRequestId(clientRequestId)
-                .status(OrderStatus.CREADO)
+                .status(initialStatus)
+                .origin(fromPortal ? OrderOrigin.PORTAL : OrderOrigin.VISITA)
+                .seller(seller)
                 .createdBy(user)
                 .build();
+        replaceLines(order, request.lines());
 
+        order = orderRepository.save(order);
+        if (initialStatus == OrderStatus.POR_CONFIRMAR) {
+            recordHistory(order, null, initialStatus, user, "Pedido hecho por la tienda desde el catálogo");
+            notificationService.onPortalOrderToConfirm(order);
+        } else {
+            recordHistory(order, null, initialStatus, user,
+                    fromPortal ? "Pedido hecho por la tienda desde el catálogo" : "Pedido creado");
+            notificationService.onOrderCreated(order);
+        }
+
+        return findById(order.getId());
+    }
+
+    /**
+     * The salesperson adjusts a store's portal order before confirming it
+     * (adds the promo, fixes quantities…). Only while it is POR_CONFIRMAR.
+     */
+    @Transactional
+    public Order updateLines(Long orderId, List<OrderLineRequest> lines, CustomUserDetails actingUser) {
+        Order order = findById(orderId);
+        User user = actingUser.getUser();
+        if (order.getStatus() != OrderStatus.POR_CONFIRMAR) {
+            throw new ApiException(HttpStatus.CONFLICT, "Solo se pueden ajustar pedidos por confirmar");
+        }
+        requireOwningSeller(order, user);
+        if (lines == null || lines.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El pedido debe tener al menos un producto");
+        }
+        order.getLines().clear();
+        replaceLines(order, lines);
+        order = orderRepository.save(order);
+        recordHistory(order, OrderStatus.POR_CONFIRMAR, OrderStatus.POR_CONFIRMAR, user, "Pedido ajustado por el vendedor");
+        return findById(order.getId());
+    }
+
+    @Transactional
+    public Order transition(Long orderId, OrderStatus targetStatus, String note, Long driverId, CustomUserDetails actingUser) {
+        Order order = findById(orderId);
+        User user = actingUser.getUser();
+        Role role = user.getRole();
+
+        OrderStatus currentStatus = order.getStatus();
+        orderStateMachine.validate(currentStatus, targetStatus, role);
+        if (currentStatus == OrderStatus.POR_CONFIRMAR && role == Role.VENDEDOR) {
+            requireOwningSeller(order, user);
+        }
+
+        if (targetStatus == OrderStatus.ASIGNADO_RUTA) {
+            order.setAssignedDriver(resolveDriver(driverId));
+        }
+
+        order.setStatus(targetStatus);
+        order = orderRepository.save(order);
+
+        recordHistory(order, currentStatus, targetStatus, user, note);
+        if (currentStatus == OrderStatus.POR_CONFIRMAR && targetStatus == OrderStatus.CREADO) {
+            // Confirmed by the salesperson: from here on it is a normal order.
+            notificationService.onOrderCreated(order);
+        } else {
+            notificationService.onOrderTransition(order, currentStatus, targetStatus);
+        }
+
+        return findById(order.getId());
+    }
+
+    private void replaceLines(Order order, List<OrderLineRequest> lineRequests) {
         BigDecimal total = BigDecimal.ZERO;
-        for (OrderLineRequest lineRequest : request.lines()) {
+        for (OrderLineRequest lineRequest : lineRequests) {
             Product product = productRepository.findById(lineRequest.productId())
                     .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + lineRequest.productId()));
             // No stock check here on purpose: the seller can take the order even
@@ -96,34 +178,16 @@ public class OrderService {
             order.addLine(line);
         }
         order.setTotalAmount(total);
-
-        order = orderRepository.save(order);
-        recordHistory(order, null, OrderStatus.CREADO, user, "Pedido creado");
-        notificationService.onOrderCreated(order);
-
-        return findById(order.getId());
     }
 
-    @Transactional
-    public Order transition(Long orderId, OrderStatus targetStatus, String note, Long driverId, CustomUserDetails actingUser) {
-        Order order = findById(orderId);
-        User user = actingUser.getUser();
-        Role role = user.getRole();
-
-        OrderStatus currentStatus = order.getStatus();
-        orderStateMachine.validate(currentStatus, targetStatus, role);
-
-        if (targetStatus == OrderStatus.ASIGNADO_RUTA) {
-            order.setAssignedDriver(resolveDriver(driverId));
+    /** A salesperson can only handle the portal orders of their own stores. */
+    private void requireOwningSeller(Order order, User user) {
+        if (user.getRole() == Role.ADMINISTRADOR) {
+            return;
         }
-
-        order.setStatus(targetStatus);
-        order = orderRepository.save(order);
-
-        recordHistory(order, currentStatus, targetStatus, user, note);
-        notificationService.onOrderTransition(order, currentStatus, targetStatus);
-
-        return findById(order.getId());
+        if (order.getSeller() == null || !order.getSeller().getId().equals(user.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Este pedido es de otro vendedor");
+        }
     }
 
     private User resolveDriver(Long driverId) {

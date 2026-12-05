@@ -9,6 +9,8 @@ import org.mapstruct.Mapping;
 public interface CustomerMapper {
 
     @Mapping(target = "overCreditLimit", expression = "java(customer.isOverCreditLimit())")
+    @Mapping(target = "sellerId", source = "seller.id")
+    @Mapping(target = "sellerName", source = "seller.fullName")
     CustomerResponse toResponse(Customer customer);
 
     @Mapping(target = "createdById", source = "createdBy.id")

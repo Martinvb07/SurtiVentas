@@ -1,9 +1,13 @@
 <section class="dash">
   <sv-dash-hero panel="Portal de mi tienda" [sub]="summary()?.storeName">
-    <button mat-flat-button class="new-button" (click)="repeatLast()" [disabled]="repeating() || loading()">
+    <button mat-stroked-button class="hero-ghost" (click)="repeatLast()" [disabled]="repeating() || loading()">
       <mat-icon>replay</mat-icon>
-      {{ repeating() ? 'Creando…' : 'Repetir último pedido' }}
+      {{ repeating() ? 'Enviando…' : 'Repetir último pedido' }}
     </button>
+    <a mat-flat-button class="new-button" routerLink="/app/portal/catalog">
+      <mat-icon>storefront</mat-icon>
+      Hacer pedido
+    </a>
   </sv-dash-hero>
 
   @if (loading()) {
@@ -37,9 +41,9 @@
 
     <p class="dash-section-title">Acciones</p>
     <div class="dash-qa">
+      <app-quick-action icon="storefront" label="Hacer pedido" route="/app/portal/catalog" />
       <app-quick-action icon="shopping_cart" label="Mis pedidos" route="/app/portal/orders" />
       <app-quick-action icon="receipt_long" label="Mis facturas" route="/app/portal/invoices" />
-      <app-quick-action icon="picture_as_pdf" label="Descargar facturas (PDF)" soon />
       <app-quick-action icon="upload_file" label="Subir comprobante de pago" soon />
     </div>
 

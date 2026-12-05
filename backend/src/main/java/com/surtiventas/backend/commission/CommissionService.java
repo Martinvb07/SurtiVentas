@@ -5,6 +5,7 @@ import com.surtiventas.backend.commission.dto.SalesGoalRequest;
 import com.surtiventas.backend.commission.dto.SalesGoalResponse;
 import com.surtiventas.backend.common.exception.BusinessRuleException;
 import com.surtiventas.backend.common.exception.ResourceNotFoundException;
+import com.surtiventas.backend.order.OrderOrigin;
 import com.surtiventas.backend.order.OrderRepository;
 import com.surtiventas.backend.user.Role;
 import com.surtiventas.backend.user.User;
@@ -26,10 +27,11 @@ import java.util.Optional;
 
 /**
  * Sales goals (metas) and commission calculation for salespeople. A seller's
- * commission for a month is their achieved sales × the applicable rate, where
- * the bonus rate is added to the base rate when the target is met. Achieved
- * sales are the seller's non-cancelled orders in the month — the same "ventas"
- * figure the dashboards show.
+ * commission for a month depends on where each sale came from: orders taken on
+ * a visit pay the base rate (plus the bonus rate when the target is met);
+ * orders the seller's stores placed from the catalog pay the portal rate.
+ * Achieved sales (both origins) are the seller's confirmed, non-cancelled
+ * orders in the month — the same "ventas" figure the dashboards show.
  */
 @Service
 @RequiredArgsConstructor
@@ -67,6 +69,8 @@ public class CommissionService {
         goal.setTargetAmount(request.targetAmount());
         goal.setCommissionRate(request.commissionRate());
         goal.setBonusRate(request.bonusRate());
+        goal.setPortalCommissionRate(request.portalCommissionRate() != null
+                ? request.portalCommissionRate() : BigDecimal.ZERO);
 
         return toGoalResponse(salesGoalRepository.save(goal));
     }
@@ -101,29 +105,38 @@ public class CommissionService {
     private CommissionResponse computeCommission(User seller, LocalDate periodMonth) {
         Instant from = periodMonth.atStartOfDay(ZONE).toInstant();
         Instant to = periodMonth.plusMonths(1).atStartOfDay(ZONE).toInstant();
-        BigDecimal achieved = orderRepository.sumSalesByCreatorBetween(seller.getId(), from, to);
+        BigDecimal visitSales = orderRepository.sumSalesBySellerAndOriginBetween(seller.getId(), OrderOrigin.VISITA, from, to);
+        BigDecimal portalSales = orderRepository.sumSalesBySellerAndOriginBetween(seller.getId(), OrderOrigin.PORTAL, from, to);
+        BigDecimal achieved = visitSales.add(portalSales);
 
         Optional<SalesGoal> goalOpt = salesGoalRepository.findBySellerIdAndPeriodMonth(seller.getId(), periodMonth);
         String monthLabel = YearMonth.from(periodMonth).toString();
 
         if (goalOpt.isEmpty()) {
             return new CommissionResponse(seller.getId(), seller.getFullName(), monthLabel,
-                    null, null, null, achieved, null, false, false, null, BigDecimal.ZERO);
+                    null, null, null, achieved, null, false, false, null, BigDecimal.ZERO,
+                    visitSales, BigDecimal.ZERO, portalSales, null, BigDecimal.ZERO);
         }
 
         SalesGoal goal = goalOpt.get();
         BigDecimal target = goal.getTargetAmount();
         boolean goalMet = target.signum() > 0 && achieved.compareTo(target) >= 0;
         BigDecimal appliedRate = goalMet ? goal.getCommissionRate().add(goal.getBonusRate()) : goal.getCommissionRate();
-        BigDecimal commission = achieved.multiply(appliedRate)
-                .divide(HUNDRED, 2, RoundingMode.HALF_UP);
+        BigDecimal portalRate = goal.getPortalCommissionRate() != null ? goal.getPortalCommissionRate() : BigDecimal.ZERO;
+        BigDecimal visitCommission = percentOf(visitSales, appliedRate);
+        BigDecimal portalCommission = percentOf(portalSales, portalRate);
         BigDecimal attainmentPct = target.signum() > 0
                 ? achieved.multiply(HUNDRED).divide(target, 1, RoundingMode.HALF_UP)
                 : null;
 
         return new CommissionResponse(seller.getId(), seller.getFullName(), monthLabel,
                 target, goal.getCommissionRate(), goal.getBonusRate(),
-                achieved, attainmentPct, true, goalMet, appliedRate, commission);
+                achieved, attainmentPct, true, goalMet, appliedRate, visitCommission.add(portalCommission),
+                visitSales, visitCommission, portalSales, portalRate, portalCommission);
+    }
+
+    private static BigDecimal percentOf(BigDecimal amount, BigDecimal rate) {
+        return amount.multiply(rate).divide(HUNDRED, 2, RoundingMode.HALF_UP);
     }
 
     private SalesGoalResponse toGoalResponse(SalesGoal goal) {
@@ -134,7 +147,8 @@ public class CommissionService {
                 YearMonth.from(goal.getPeriodMonth()).toString(),
                 goal.getTargetAmount(),
                 goal.getCommissionRate(),
-                goal.getBonusRate());
+                goal.getBonusRate(),
+                goal.getPortalCommissionRate());
     }
 
     /** Parses "YYYY-MM"; a null/blank month defaults to the current month. */

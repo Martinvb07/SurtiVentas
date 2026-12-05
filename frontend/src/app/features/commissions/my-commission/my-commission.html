@@ -36,6 +36,25 @@
     </div>
 
     @if (c.hasGoal) {
+      <div class="origin-split">
+        <div class="origin">
+          <mat-icon>directions_walk</mat-icon>
+          <div>
+            <span class="k">Pedidos de tus visitas</span>
+            <span class="v numeric">{{ c.visitSales | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+            <span class="rate">→ {{ c.visitCommission | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} al {{ c.appliedRate | number: '1.0-2' }}%</span>
+          </div>
+        </div>
+        <div class="origin">
+          <mat-icon>storefront</mat-icon>
+          <div>
+            <span class="k">Pedidos de tus tiendas (catálogo)</span>
+            <span class="v numeric">{{ c.portalSales | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+            <span class="rate">→ {{ c.portalCommission | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} al {{ c.portalCommissionRate | number: '1.0-2' }}%</span>
+          </div>
+        </div>
+      </div>
+
       <div class="progress-block">
         <div class="progress-head">
           <span>Cumplimiento de la meta</span>

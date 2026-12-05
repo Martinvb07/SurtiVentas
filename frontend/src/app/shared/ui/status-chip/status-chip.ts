@@ -11,6 +11,7 @@ interface StatusDef {
 }
 
 const ORDER: Record<string, StatusDef> = {
+  POR_CONFIRMAR: { label: 'Por confirmar', icon: 'hourglass_top', tone: 'warning' },
   CREADO: { label: 'Creado', icon: 'edit_note', tone: 'neutral' },
   PENDIENTE_APROBACION: { label: 'Por aprobar', icon: 'hourglass_top', tone: 'warning' },
   APROBADO: { label: 'Aprobado', icon: 'thumb_up', tone: 'info' },

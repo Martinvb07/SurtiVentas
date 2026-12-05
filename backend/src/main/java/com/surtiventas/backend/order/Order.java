@@ -30,8 +30,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A pre-sale order (pedido) placed by a VENDEDOR on behalf of a customer,
- * driven through its lifecycle by {@link OrderStateMachine}.
+ * A pre-sale order (pedido): taken by a VENDEDOR on a visit, or placed by the
+ * store from the portal catalog. Driven through its lifecycle by
+ * {@link OrderStateMachine}.
  */
 @Entity
 @Table(name = "orders")
@@ -68,6 +69,20 @@ public class Order {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
+
+    /** VISITA (taken by the salesperson) or PORTAL (placed by the store). */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    @Builder.Default
+    private OrderOrigin origin = OrderOrigin.VISITA;
+
+    /**
+     * Salesperson credited with the sale (commissions, seller dashboards). The
+     * creator for VISITA orders; the store's assigned seller for PORTAL ones.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "seller_id")
+    private User seller;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assigned_driver_id")

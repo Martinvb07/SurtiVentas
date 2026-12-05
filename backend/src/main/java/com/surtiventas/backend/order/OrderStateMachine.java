@@ -28,6 +28,8 @@ public class OrderStateMachine {
         // it (committing stock) before the warehouse picks it and the driver
         // delivers it. There is no admin-approval step (PENDIENTE_APROBACION /
         // APROBADO remain in the enum for legacy rows but are out of the flow).
+        // A store's portal order first waits for its salesperson to confirm it.
+        allow(OrderStatus.POR_CONFIRMAR, EnumSet.of(OrderStatus.CREADO, OrderStatus.CANCELADO));
         allow(OrderStatus.CREADO, EnumSet.of(OrderStatus.FACTURADO, OrderStatus.CANCELADO));
         allow(OrderStatus.FACTURADO, EnumSet.of(OrderStatus.EN_ALISTAMIENTO, OrderStatus.CANCELADO));
         allow(OrderStatus.EN_ALISTAMIENTO, EnumSet.of(OrderStatus.ALISTADO));
@@ -39,6 +41,8 @@ public class OrderStateMachine {
         allow(OrderStatus.PAGADO, EnumSet.noneOf(OrderStatus.class));
         allow(OrderStatus.CANCELADO, EnumSet.noneOf(OrderStatus.class));
 
+        allowRoles(OrderStatus.POR_CONFIRMAR, OrderStatus.CREADO, Role.VENDEDOR);
+        allowRoles(OrderStatus.POR_CONFIRMAR, OrderStatus.CANCELADO, Role.VENDEDOR, Role.COMPRADOR);
         allowRoles(OrderStatus.CREADO, OrderStatus.FACTURADO, Role.FACTURADOR);
         allowRoles(OrderStatus.CREADO, OrderStatus.CANCELADO, Role.VENDEDOR);
         allowRoles(OrderStatus.FACTURADO, OrderStatus.EN_ALISTAMIENTO, Role.BODEGUERO);

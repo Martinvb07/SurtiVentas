@@ -19,6 +19,8 @@ public record CustomerUpdateRequest(
         BigDecimal longitude,
         @NotNull @DecimalMin(value = "0.0") BigDecimal creditLimit,
         @NotNull CustomerClassification classification,
-        boolean active
+        boolean active,
+        /** Assigned salesperson (VENDEDOR); null = none. */
+        Long sellerId
 ) {
 }

@@ -96,16 +96,16 @@ public class DashboardService {
     public SellerDashboardResponse sellerDashboard(Long userId) {
         Instant startOfMonth = startOfMonth();
 
-        List<RecentOrder> recentOrders = orderRepository.findRecentByCreator(userId, PageRequest.of(0, 8)).stream()
+        List<RecentOrder> recentOrders = orderRepository.findRecentBySeller(userId, PageRequest.of(0, 8)).stream()
                 .map(this::toRecentOrder)
                 .toList();
 
         return new SellerDashboardResponse(
-                orderRepository.sumSalesByCreatorSince(userId, startOfMonth),
-                orderRepository.countByCreatedByIdAndCreatedAtGreaterThanEqual(userId, startOfMonth),
-                orderRepository.countByCreatedByIdAndStatusIn(userId, IN_PROGRESS),
-                orderRepository.countDistinctCustomersByCreatorSince(userId, startOfMonth),
-                buildTrend(orderRepository.sumSalesPerDayByCreatorSince(userId, trendFrom())),
+                orderRepository.sumSalesBySellerSince(userId, startOfMonth),
+                orderRepository.countBySellerIdAndCreatedAtGreaterThanEqual(userId, startOfMonth),
+                orderRepository.countBySellerIdAndStatusIn(userId, IN_PROGRESS),
+                orderRepository.countDistinctCustomersBySellerSince(userId, startOfMonth),
+                buildTrend(orderRepository.sumSalesPerDayBySellerSince(userId, trendFrom())),
                 toStatusCounts(orderRepository.countGroupedByStatusForCreator(userId)),
                 recentOrders);
     }
@@ -281,6 +281,7 @@ public class DashboardService {
 
     private static Map<OrderStatus, String> buildStatusLabels() {
         Map<OrderStatus, String> labels = new EnumMap<>(OrderStatus.class);
+        labels.put(OrderStatus.POR_CONFIRMAR, "Por confirmar");
         labels.put(OrderStatus.CREADO, "Creado");
         labels.put(OrderStatus.PENDIENTE_APROBACION, "Pend. aprobación");
         labels.put(OrderStatus.APROBADO, "Aprobado");

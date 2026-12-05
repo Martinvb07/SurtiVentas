@@ -1,4 +1,5 @@
 export type OrderStatus =
+  | 'POR_CONFIRMAR'
   | 'CREADO'
   | 'PENDIENTE_APROBACION'
   | 'APROBADO'
@@ -11,6 +12,8 @@ export type OrderStatus =
   | 'PAGADO'
   | 'CARTERA_PENDIENTE'
   | 'CANCELADO';
+
+export type OrderOrigin = 'VISITA' | 'PORTAL';
 
 export interface OrderLine {
   id: number;
@@ -28,6 +31,11 @@ export interface Order {
   customerId: number;
   customerName: string;
   status: OrderStatus;
+  /** VISITA: taken by the salesperson · PORTAL: placed by the store from the catalog. */
+  origin: OrderOrigin;
+  /** Salesperson credited with the sale (confirms the store's catalog orders). */
+  sellerId: number | null;
+  sellerName: string | null;
   createdById: number;
   assignedDriverId: number | null;
   assignedDriverName: string | null;

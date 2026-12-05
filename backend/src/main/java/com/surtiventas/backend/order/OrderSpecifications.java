@@ -9,10 +9,16 @@ public final class OrderSpecifications {
     }
 
     public static Specification<Order> withFilters(Long customerId, OrderStatus status, Long assignedDriverId) {
+        return withFilters(customerId, status, assignedDriverId, null, null);
+    }
+
+    public static Specification<Order> withFilters(Long customerId, OrderStatus status, Long assignedDriverId,
+                                                   Long sellerId, OrderOrigin origin) {
         return (root, query, cb) -> {
             if (Long.class.equals(query.getResultType()) == false) {
                 root.fetch("customer", JoinType.LEFT);
                 root.fetch("assignedDriver", JoinType.LEFT);
+                root.fetch("seller", JoinType.LEFT);
             }
 
             var predicates = cb.conjunction();
@@ -25,6 +31,13 @@ public final class OrderSpecifications {
             }
             if (assignedDriverId != null) {
                 predicates = cb.and(predicates, cb.equal(root.get("assignedDriver").get("id"), assignedDriverId));
+            }
+
+            if (sellerId != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("seller").get("id"), sellerId));
+            }
+            if (origin != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("origin"), origin));
             }
 
             return predicates;

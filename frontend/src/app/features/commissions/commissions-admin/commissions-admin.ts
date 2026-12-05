@@ -58,8 +58,9 @@ export class CommissionsAdmin {
       targetAmount: row.targetAmount,
       commissionRate: row.commissionRate,
       bonusRate: row.bonusRate,
+      portalCommissionRate: row.portalCommissionRate,
     };
-    const ref = this.dialog.open(GoalDialog, { width: '420px', data });
+    const ref = this.dialog.open(GoalDialog, { width: '460px', data });
     ref.afterClosed().subscribe((saved) => {
       if (saved) {
         this.refresh();

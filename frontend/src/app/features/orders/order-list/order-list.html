@@ -12,6 +12,17 @@
     }
   </div>
 
+  @if (toConfirm() > 0 && status() !== 'POR_CONFIRMAR') {
+    <button type="button" class="confirm-banner" (click)="showToConfirm()">
+      <span class="confirm-banner__icon"><mat-icon>storefront</mat-icon></span>
+      <span class="confirm-banner__text">
+        <strong>{{ toConfirm() }} {{ toConfirm() === 1 ? 'pedido de tus tiendas' : 'pedidos de tus tiendas' }}</strong>
+        {{ toConfirm() === 1 ? 'espera' : 'esperan' }} que lo{{ toConfirm() === 1 ? '' : 's' }} revises y confirmes
+      </span>
+      <mat-icon class="confirm-banner__go">arrow_forward</mat-icon>
+    </button>
+  }
+
   <div class="filters">
     <mat-form-field appearance="outline" class="status-field">
       <mat-label>Estado</mat-label>
@@ -28,7 +39,14 @@
     <table mat-table [dataSource]="orders()">
       <ng-container matColumnDef="orderNumber">
         <th mat-header-cell *matHeaderCellDef>Pedido</th>
-        <td mat-cell *matCellDef="let o" class="numeric">{{ o.orderNumber }}</td>
+        <td mat-cell *matCellDef="let o" class="numeric">
+          <span class="order-no">
+            {{ o.orderNumber }}
+            @if (o.origin === 'PORTAL') {
+              <mat-icon class="origin-icon" matTooltip="La tienda lo pidió desde el catálogo">storefront</mat-icon>
+            }
+          </span>
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="customerName">
@@ -55,7 +73,13 @@
 
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef></th>
-        <td mat-cell *matCellDef="let o">
+        <td mat-cell *matCellDef="let o" class="actions-cell">
+          @if (canConfirm(o)) {
+            <button mat-flat-button class="review-button" (click)="review(o)">
+              <mat-icon>fact_check</mat-icon>
+              Revisar
+            </button>
+          }
           <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Acciones">
             <mat-icon>more_vert</mat-icon>
           </button>

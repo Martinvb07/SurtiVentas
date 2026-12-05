@@ -3,6 +3,7 @@ package com.surtiventas.backend.commission;
 import com.surtiventas.backend.commission.dto.CommissionResponse;
 import com.surtiventas.backend.commission.dto.SalesGoalRequest;
 import com.surtiventas.backend.common.exception.BusinessRuleException;
+import com.surtiventas.backend.order.OrderOrigin;
 import com.surtiventas.backend.order.OrderRepository;
 import com.surtiventas.backend.user.Role;
 import com.surtiventas.backend.user.User;
@@ -52,12 +53,48 @@ class CommissionServiceTest {
                 .build();
     }
 
+    private void visitAndPortal(BigDecimal visit, BigDecimal portal) {
+        when(orderRepository.sumSalesBySellerAndOriginBetween(eq(1L), eq(OrderOrigin.VISITA), any(), any())).thenReturn(visit);
+        when(orderRepository.sumSalesBySellerAndOriginBetween(eq(1L), eq(OrderOrigin.PORTAL), any(), any())).thenReturn(portal);
+    }
+
+    @Test
+    void portalOrdersPayThePortalRateAndCountTowardTheGoal() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(seller));
+        SalesGoal g = goal("1000000", "3.00", "1.00");
+        g.setPortalCommissionRate(new BigDecimal("1.00"));
+        when(salesGoalRepository.findBySellerIdAndPeriodMonth(1L, JULY)).thenReturn(Optional.of(g));
+        visitAndPortal(new BigDecimal("600000"), new BigDecimal("500000"));
+
+        CommissionResponse result = service.getCommissionForSeller(1L, "2026-07");
+
+        // 1,100,000 achieved → goal met; visits at 3% + 1% bonus, portal at 1%.
+        assertThat(result.goalMet()).isTrue();
+        assertThat(result.achievedSales()).isEqualByComparingTo("1100000");
+        assertThat(result.visitCommission()).isEqualByComparingTo("24000"); // 600,000 * 4%
+        assertThat(result.portalCommission()).isEqualByComparingTo("5000"); // 500,000 * 1%
+        assertThat(result.commission()).isEqualByComparingTo("29000");
+    }
+
+    @Test
+    void portalRateOfZeroPaysNothingForCatalogOrders() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(seller));
+        when(salesGoalRepository.findBySellerIdAndPeriodMonth(1L, JULY))
+                .thenReturn(Optional.of(goal("5000000", "2.00", "1.00")));
+        visitAndPortal(new BigDecimal("100000"), new BigDecimal("400000"));
+
+        CommissionResponse result = service.getCommissionForSeller(1L, "2026-07");
+
+        assertThat(result.portalCommission()).isEqualByComparingTo("0");
+        assertThat(result.commission()).isEqualByComparingTo("2000"); // only the visit: 100,000 * 2%
+    }
+
     @Test
     void meetingTheGoalAppliesBaseRatePlusBonus() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(seller));
         when(salesGoalRepository.findBySellerIdAndPeriodMonth(1L, JULY))
                 .thenReturn(Optional.of(goal("1000000", "2.00", "1.00")));
-        when(orderRepository.sumSalesByCreatorBetween(eq(1L), any(), any())).thenReturn(new BigDecimal("1200000"));
+        visitAndPortal(new BigDecimal("1200000"), BigDecimal.ZERO);
 
         CommissionResponse result = service.getCommissionForSeller(1L, "2026-07");
 
@@ -72,7 +109,7 @@ class CommissionServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(seller));
         when(salesGoalRepository.findBySellerIdAndPeriodMonth(1L, JULY))
                 .thenReturn(Optional.of(goal("1000000", "2.00", "1.00")));
-        when(orderRepository.sumSalesByCreatorBetween(eq(1L), any(), any())).thenReturn(new BigDecimal("800000"));
+        visitAndPortal(new BigDecimal("800000"), BigDecimal.ZERO);
 
         CommissionResponse result = service.getCommissionForSeller(1L, "2026-07");
 
@@ -86,7 +123,7 @@ class CommissionServiceTest {
     void withoutAGoalThereIsNoCommission() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(seller));
         when(salesGoalRepository.findBySellerIdAndPeriodMonth(1L, JULY)).thenReturn(Optional.empty());
-        when(orderRepository.sumSalesByCreatorBetween(eq(1L), any(), any())).thenReturn(new BigDecimal("500000"));
+        visitAndPortal(new BigDecimal("500000"), BigDecimal.ZERO);
 
         CommissionResponse result = service.getCommissionForSeller(1L, "2026-07");
 
@@ -103,7 +140,7 @@ class CommissionServiceTest {
         when(userRepository.findById(9L)).thenReturn(Optional.of(warehouse));
 
         SalesGoalRequest request = new SalesGoalRequest(9L, "2026-07",
-                new BigDecimal("1000000"), new BigDecimal("2.00"), new BigDecimal("1.00"));
+                new BigDecimal("1000000"), new BigDecimal("2.00"), new BigDecimal("1.00"), null);
 
         assertThatThrownBy(() -> service.upsertGoal(request))
                 .isInstanceOf(BusinessRuleException.class);

@@ -12,6 +12,13 @@ export interface Commission {
   goalMet: boolean;
   appliedRate: number | null;
   commission: number;
+  /** Orders the salesperson took on visits, paid at the base (+bonus) rate. */
+  visitSales: number;
+  visitCommission: number;
+  /** Orders the stores placed from the catalog, paid at the catalog rate. */
+  portalSales: number;
+  portalCommissionRate: number | null;
+  portalCommission: number;
 }
 
 export interface SalesGoal {
@@ -22,6 +29,7 @@ export interface SalesGoal {
   targetAmount: number;
   commissionRate: number;
   bonusRate: number;
+  portalCommissionRate: number;
 }
 
 export interface SalesGoalRequest {
@@ -30,4 +38,5 @@ export interface SalesGoalRequest {
   targetAmount: number;
   commissionRate: number;
   bonusRate: number;
+  portalCommissionRate: number;
 }

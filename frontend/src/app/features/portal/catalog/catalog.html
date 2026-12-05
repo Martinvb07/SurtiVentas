@@ -1,0 +1,129 @@
+<div class="list-page catalog" [class.has-cart]="cart.count() > 0">
+  <header class="list-head">
+    <div>
+      <h1>Hacer pedido</h1>
+      <p class="subtitle">
+        @if (summary()?.sellerName; as seller) {
+          Arma tu pedido y se lo enviamos a <strong>{{ seller }}</strong>, tu vendedor, para que lo confirme.
+        } @else {
+          Arma tu pedido y lo recibimos de una vez.
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (summary()?.ordersToConfirm; as pending) {
+    <div class="cat-note">
+      <mat-icon>hourglass_top</mat-icon>
+      <span>
+        Tienes <strong>{{ pending }} {{ pending === 1 ? 'pedido' : 'pedidos' }}</strong> esperando que tu vendedor
+        {{ pending === 1 ? 'lo confirme' : 'los confirme' }}.
+      </span>
+    </div>
+  }
+
+  <div class="cat-toolbar">
+    <label class="cat-search">
+      <mat-icon>search</mat-icon>
+      <input type="search" placeholder="Buscar producto…" [value]="search()" (input)="onSearch($event)" />
+    </label>
+    <div class="cat-chips" role="tablist">
+      @for (c of categories(); track c) {
+        <button
+          type="button"
+          role="tab"
+          class="cat-chip"
+          [class.is-active]="category() === c"
+          [attr.aria-selected]="category() === c"
+          (click)="category.set(c)"
+        >
+          @if (c === 'Lo que más pido') {
+            <mat-icon>favorite</mat-icon>
+          }
+          {{ c }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="cat-grid">
+      @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+        <div class="cat-card is-skeleton"><div class="sv-skeleton cat-skel-tile"></div><div class="sv-skeleton cat-skel-line"></div><div class="sv-skeleton cat-skel-line short"></div></div>
+      }
+    </div>
+  } @else if (failed()) {
+    <sv-empty icon="cloud_off" title="No pudimos cargar el catálogo" hint="Revisa tu conexión e intenta de nuevo." />
+  } @else if (!visible().length) {
+    <sv-empty icon="search_off" title="No encontramos productos" hint="Prueba con otra palabra o elige otra categoría." />
+  } @else {
+    <div class="cat-grid">
+      @for (p of visible(); track p.id) {
+        @let qty = cart.quantity(p.id);
+        @let lk = look(p.categoryName);
+        <article class="cat-card" [class.in-cart]="qty > 0">
+          <div class="cat-tile" [style.--tile]="lk.color">
+            <mat-icon>{{ lk.icon }}</mat-icon>
+            @if (p.usualQuantity > 0) {
+              <span class="cat-badge" matTooltip="Unidades que pediste en los últimos 3 meses">
+                <mat-icon>history</mat-icon>{{ p.usualQuantity }}
+              </span>
+            }
+            @if (!p.available) {
+              <span class="cat-badge is-out">Sin stock ahora</span>
+            }
+          </div>
+          <div class="cat-info">
+            <span class="cat-cat">{{ p.categoryName ?? 'Otros' }}</span>
+            <h3 class="cat-name">{{ p.name }}</h3>
+            <span class="cat-price numeric">
+              {{ p.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+              @if (p.unit) {
+                <small>/ {{ p.unit }}</small>
+              }
+            </span>
+          </div>
+          @if (qty === 0) {
+            <button mat-stroked-button class="cat-add" (click)="cart.add(p)">
+              <mat-icon>add_shopping_cart</mat-icon>
+              Agregar
+            </button>
+          } @else {
+            <div class="cat-stepper">
+              <button mat-icon-button (click)="cart.add(p, -1)" [attr.aria-label]="'Quitar uno de ' + p.name">
+                <mat-icon>{{ qty === 1 ? 'delete_outline' : 'remove' }}</mat-icon>
+              </button>
+              <input
+                type="number"
+                inputmode="numeric"
+                min="0"
+                [value]="qty"
+                (change)="setQty(p, $event)"
+                [attr.aria-label]="'Cantidad de ' + p.name"
+              />
+              <button mat-icon-button (click)="cart.add(p)" [attr.aria-label]="'Agregar uno de ' + p.name">
+                <mat-icon>add</mat-icon>
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+
+  @if (cart.count() > 0) {
+    <div class="cart-bar">
+      <div class="cart-bar__info">
+        <mat-icon>shopping_basket</mat-icon>
+        <div>
+          <strong>{{ cart.count() }} {{ cart.count() === 1 ? 'producto' : 'productos' }}</strong>
+          <span class="numeric">{{ cart.total() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+        </div>
+      </div>
+      <button mat-flat-button class="new-button" (click)="openCart()">
+        Ver pedido
+        <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+      </button>
+    </div>
+  }
+</div>

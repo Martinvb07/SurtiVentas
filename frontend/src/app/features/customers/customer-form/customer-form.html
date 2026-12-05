@@ -49,6 +49,18 @@
       </mat-form-field>
     </div>
 
+    <mat-form-field appearance="outline" class="seller-field">
+      <mat-label>Vendedor asignado</mat-label>
+      <mat-icon matPrefix>badge</mat-icon>
+      <mat-select formControlName="sellerId">
+        <mat-option [value]="null">Sin vendedor</mat-option>
+        @for (s of sellers(); track s.id) {
+          <mat-option [value]="s.id">{{ s.fullName }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>Recibe los pedidos que la tienda haga desde el catálogo, los confirma y gana la comisión.</mat-hint>
+    </mat-form-field>
+
     @if (isEdit()) {
       <mat-checkbox formControlName="active">Activo</mat-checkbox>
     }

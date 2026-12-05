@@ -21,6 +21,8 @@ export function notificationLook(type: string): { icon: string; tone: 'info' | '
       return { icon: 'report', tone: 'danger' };
     case 'ENTREGADO':
       return { icon: 'task_alt', tone: 'success' };
+    case 'POR_CONFIRMAR':
+      return { icon: 'storefront', tone: 'warning' };
     case 'ASIGNADO_RUTA':
       return { icon: 'local_shipping', tone: 'info' };
     case 'FACTURADO':
@@ -33,6 +35,7 @@ export function notificationLook(type: string): { icon: string; tone: 'info' | '
 /** Screen where the person who receives a notification acts on it. */
 function targetRoute(n: AppNotification, role: Role | undefined): string {
   if (n.type.startsWith('STOCK_')) return '/app/catalog/products';
+  if (n.type === 'POR_CONFIRMAR') return '/app/orders';
   switch (role) {
     case Role.BODEGUERO:
       return '/app/logistics/warehouse';
@@ -86,9 +89,10 @@ export class NotificationService {
       connectHeaders: { Authorization: `Bearer ${token}` },
       reconnectDelay: 5000,
       onConnect: () => {
-        this.client?.subscribe(`/topic/notifications.${user.role}`, (message: IMessage) => {
-          this.push(JSON.parse(message.body) as AppNotification);
-        });
+        const onMessage = (message: IMessage) => this.push(JSON.parse(message.body) as AppNotification);
+        this.client?.subscribe(`/topic/notifications.${user.role}`, onMessage);
+        // Personal channel (e.g. a store's catalog order for its own salesperson).
+        this.client?.subscribe(`/topic/notifications.user.${user.id}`, onMessage);
       },
     });
     this.client.activate();
@@ -112,6 +116,14 @@ export class NotificationService {
 
   /** Go to the screen where this notification is handled. */
   open(n: AppNotification): void {
+    if (n.type === 'POR_CONFIRMAR') {
+      // Land on the list already filtered to the orders waiting for confirmation.
+      try {
+        localStorage.setItem('sv_filter:orders.status', JSON.stringify('POR_CONFIRMAR'));
+      } catch {
+        /* ignore */
+      }
+    }
     void this.router.navigateByUrl(targetRoute(n, this.auth.currentUser()?.role));
   }
 

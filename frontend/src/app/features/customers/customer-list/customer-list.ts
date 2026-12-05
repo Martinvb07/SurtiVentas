@@ -49,7 +49,7 @@ export class CustomerList {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
-  protected readonly displayedColumns = ['storeName', 'ownerName', 'phone', 'classification', 'creditLimit', 'currentDebt', 'actions'];
+  protected readonly displayedColumns = ['storeName', 'ownerName', 'seller', 'phone', 'classification', 'creditLimit', 'currentDebt', 'actions'];
 
   protected readonly searchControl = new FormControl('', { nonNullable: true });
   private readonly search = toSignal(

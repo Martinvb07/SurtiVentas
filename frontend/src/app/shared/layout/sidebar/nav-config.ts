@@ -147,6 +147,12 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Mi tienda',
     entries: [
       {
+        label: 'Hacer pedido',
+        icon: 'storefront',
+        route: '/app/portal/catalog',
+        roles: [Role.COMPRADOR],
+      },
+      {
         label: 'Mis pedidos',
         icon: 'shopping_cart',
         route: '/app/portal/orders',

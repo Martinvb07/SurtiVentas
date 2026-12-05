@@ -59,6 +59,11 @@ public class SalesGoal {
     @Builder.Default
     private BigDecimal bonusRate = BigDecimal.ZERO;
 
+    /** % paid on PORTAL orders (placed by the store from the catalog). */
+    @Column(name = "portal_commission_rate", nullable = false, precision = 5, scale = 2)
+    @Builder.Default
+    private BigDecimal portalCommissionRate = BigDecimal.ZERO;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

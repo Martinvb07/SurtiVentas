@@ -1,0 +1,127 @@
+.cs-origin {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--sv-text-secondary);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--sv-amber);
+  }
+}
+
+.cs-lines {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px dashed var(--sv-border);
+    animation: sv-pop 0.3s var(--sv-ease-out) both;
+
+    &.is-added {
+      background: linear-gradient(90deg, var(--sv-amber-tint), transparent 70%);
+      border-radius: 8px;
+      padding-left: 8px;
+    }
+  }
+}
+
+.cs-line__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    color: var(--sv-ink);
+  }
+
+  span {
+    font-size: 12px;
+    color: var(--sv-text-muted);
+  }
+
+  em {
+    color: var(--sv-amber-ink, var(--sv-amber));
+    font-style: normal;
+    font-weight: 700;
+  }
+}
+
+.cs-stepper {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  background: var(--sv-amber-tint);
+
+  span {
+    min-width: 28px;
+    text-align: center;
+    font-weight: 800;
+  }
+}
+
+.cs-line__total {
+  min-width: 86px;
+  text-align: right;
+  font-weight: 700;
+}
+
+.cs-add,
+.cs-note {
+  width: 100%;
+}
+
+.cs-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 14px 0;
+  font-weight: 700;
+
+  em {
+    font-style: normal;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--sv-text-muted);
+  }
+
+  strong {
+    font-size: 22px;
+    color: var(--sv-ink);
+  }
+}
+
+.cs-error {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sv-danger-bg);
+  color: var(--sv-danger);
+  font-size: 13px;
+}
+
+.cs-actions {
+  display: flex;
+  gap: 6px;
+
+  .spacer {
+    flex: 1;
+  }
+}
+
+.cs-reject {
+  color: var(--sv-danger) !important;
+}

@@ -41,7 +41,15 @@
 
       <ng-container matColumnDef="achieved">
         <th mat-header-cell *matHeaderCellDef>Vendido</th>
-        <td mat-cell *matCellDef="let r" class="numeric">{{ r.achievedSales | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</td>
+        <td mat-cell *matCellDef="let r" class="numeric">
+          <div>{{ r.achievedSales | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</div>
+          @if (r.portalSales > 0) {
+            <span class="split">
+              <span><mat-icon>directions_walk</mat-icon>{{ r.visitSales | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+              <span><mat-icon>storefront</mat-icon>{{ r.portalSales | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+            </span>
+          }
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="attainment">
@@ -62,7 +70,12 @@
         <td mat-cell *matCellDef="let r" class="numeric">
           <strong>{{ r.commission | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
           @if (r.appliedRate != null) {
-            <span class="rate">{{ r.appliedRate | number: '1.0-2' }}%</span>
+            <span class="rate">
+              Visita {{ r.appliedRate | number: '1.0-2' }}%
+              @if (r.portalCommissionRate != null) {
+                · Catálogo {{ r.portalCommissionRate | number: '1.0-2' }}%
+              }
+            </span>
           }
         </td>
       </ng-container>

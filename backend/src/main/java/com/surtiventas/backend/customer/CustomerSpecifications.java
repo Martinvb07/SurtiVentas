@@ -7,12 +7,19 @@ public final class CustomerSpecifications {
     private CustomerSpecifications() {
     }
 
-    public static Specification<Customer> withFilters(CustomerClassification classification, Boolean active, String search) {
+    public static Specification<Customer> withFilters(CustomerClassification classification, Boolean active, String search,
+                                                      Long sellerId) {
         return (root, query, cb) -> {
+            if (!Long.class.equals(query.getResultType())) {
+                root.fetch("seller", jakarta.persistence.criteria.JoinType.LEFT);
+            }
             var predicates = cb.conjunction();
 
             if (classification != null) {
                 predicates = cb.and(predicates, cb.equal(root.get("classification"), classification));
+            }
+            if (sellerId != null) {
+                predicates = cb.and(predicates, cb.equal(root.get("seller").get("id"), sellerId));
             }
             if (active != null) {
                 predicates = cb.and(predicates, cb.equal(root.get("active"), active));

@@ -15,5 +15,8 @@ public record PortalSummaryResponse(
         long totalOrders,
         long pendingInvoices,
         long overdueInvoices,
-        LocalDate nextDueDate) {
+        LocalDate nextDueDate,
+        /** The store's salesperson, who confirms its catalog orders (null = none). */
+        String sellerName,
+        long ordersToConfirm) {
 }

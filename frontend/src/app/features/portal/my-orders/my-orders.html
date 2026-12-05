@@ -4,6 +4,10 @@
       <h1>Mis pedidos</h1>
       <p class="subtitle">Historial de pedidos de tu tienda</p>
     </div>
+    <a mat-flat-button class="new-button" routerLink="/app/portal/catalog">
+      <mat-icon>storefront</mat-icon>
+      Hacer pedido
+    </a>
   </header>
 
   @if (orders().length) {
@@ -18,6 +22,9 @@
           <th mat-header-cell *matHeaderCellDef>Estado</th>
           <td mat-cell *matCellDef="let o">
             <sv-status kind="order" [value]="o.status" />
+            @if (o.status === 'POR_CONFIRMAR' && o.sellerName) {
+              <div class="waiting">Esperando a {{ o.sellerName }}</div>
+            }
           </td>
         </ng-container>
 
@@ -31,6 +38,18 @@
         <ng-container matColumnDef="createdAt">
           <th mat-header-cell *matHeaderCellDef>Fecha</th>
           <td mat-cell *matCellDef="let o">{{ o.createdAt | date: 'dd/MM/yyyy' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let o" class="right">
+            @if (o.status === 'POR_CONFIRMAR') {
+              <button mat-button class="cancel-btn" (click)="cancel(o)" [disabled]="cancelling() === o.id">
+                <mat-icon>close</mat-icon>
+                Cancelar
+              </button>
+            }
+          </td>
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
@@ -49,7 +68,7 @@
     <div class="table-card"><sv-table-skeleton [cols]="4" /></div>
   } @else {
     <div class="table-card">
-      <sv-empty icon="shopping_bag" title="Tu tienda aún no tiene pedidos" hint="Cuando tu vendedor tome un pedido podrás seguirlo aquí paso a paso." />
+      <sv-empty icon="shopping_bag" title="Tu tienda aún no tiene pedidos" hint="Haz tu primer pedido desde el catálogo y síguelo aquí paso a paso." actionLabel="Hacer pedido" actionIcon="storefront" (action)="goCatalog()" />
     </div>
   }
 </div>

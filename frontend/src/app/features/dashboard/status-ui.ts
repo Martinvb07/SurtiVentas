@@ -3,6 +3,7 @@
 export type Tone = 'success' | 'warning' | 'danger' | 'neutral';
 
 const LABELS: Record<string, string> = {
+  POR_CONFIRMAR: 'Por confirmar',
   CREADO: 'Creado',
   PENDIENTE_APROBACION: 'Pend. aprobación',
   APROBADO: 'Aprobado',
@@ -18,6 +19,7 @@ const LABELS: Record<string, string> = {
 };
 
 const TONES: Record<string, Tone> = {
+  POR_CONFIRMAR: 'warning',
   CREADO: 'neutral',
   PENDIENTE_APROBACION: 'warning',
   APROBADO: 'success',

@@ -134,6 +134,77 @@ class OrderServiceTest {
     }
 
     @Test
+    void storeOrderFromCatalogWaitsForItsSellerAndIsCreditedToThem() {
+        User seller = User.builder().id(5L).fullName("Carlos").role(Role.VENDEDOR).active(true).build();
+        customer.setSeller(seller);
+        CustomUserDetails store = new CustomUserDetails(User.builder().id(30L).fullName("Tienda X")
+                .role(Role.COMPRADOR).active(true).build());
+        Product productA = Product.builder().id(10L).sku("A").name("Producto A").price(new BigDecimal("100")).stock(50).build();
+        when(customerRepository.findById(20L)).thenReturn(Optional.of(customer));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(productA));
+        when(orderRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(orderRepository.findWithAssociationsById(any())).thenAnswer(inv -> Optional.of(
+                Order.builder().id(99L).customer(customer).status(OrderStatus.POR_CONFIRMAR).build()));
+
+        orderService.create(new OrderCreateRequest(20L, List.of(new OrderLineRequest(10L, 2)), null), store);
+
+        ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
+        verify(orderRepository).save(captor.capture());
+        Order saved = captor.getValue();
+        assertThat(saved.getStatus()).isEqualTo(OrderStatus.POR_CONFIRMAR);
+        assertThat(saved.getOrigin()).isEqualTo(OrderOrigin.PORTAL);
+        assertThat(saved.getSeller()).isSameAs(seller);
+        verify(notificationService).onPortalOrderToConfirm(any());
+        verify(notificationService, never()).onOrderCreated(any());
+    }
+
+    @Test
+    void storeWithoutSellerGoesStraightToBilling() {
+        CustomUserDetails store = new CustomUserDetails(User.builder().id(30L).fullName("Tienda X")
+                .role(Role.COMPRADOR).active(true).build());
+        Product productA = Product.builder().id(10L).sku("A").name("Producto A").price(new BigDecimal("100")).stock(50).build();
+        when(customerRepository.findById(20L)).thenReturn(Optional.of(customer));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(productA));
+        when(orderRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(orderRepository.findWithAssociationsById(any())).thenAnswer(inv -> Optional.of(
+                Order.builder().id(99L).customer(customer).status(OrderStatus.CREADO).build()));
+
+        orderService.create(new OrderCreateRequest(20L, List.of(new OrderLineRequest(10L, 2)), null), store);
+
+        ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
+        verify(orderRepository).save(captor.capture());
+        assertThat(captor.getValue().getStatus()).isEqualTo(OrderStatus.CREADO);
+        assertThat(captor.getValue().getOrigin()).isEqualTo(OrderOrigin.PORTAL);
+        verify(notificationService).onOrderCreated(any());
+    }
+
+    @Test
+    void anotherSellerCannotConfirmAStoresCatalogOrder() {
+        User owner = User.builder().id(5L).fullName("Carlos").role(Role.VENDEDOR).active(true).build();
+        Order order = Order.builder().id(99L).orderNumber("PED-1").customer(customer).seller(owner)
+                .origin(OrderOrigin.PORTAL).status(OrderStatus.POR_CONFIRMAR).build();
+        when(orderRepository.findWithAssociationsById(99L)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.transition(99L, OrderStatus.CREADO, null, null, actingUser))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("otro vendedor");
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void theStoresSellerConfirmsAndBillingIsNotified() {
+        Order order = Order.builder().id(99L).orderNumber("PED-1").customer(customer).seller(actingUser.getUser())
+                .origin(OrderOrigin.PORTAL).status(OrderStatus.POR_CONFIRMAR).build();
+        when(orderRepository.findWithAssociationsById(99L)).thenReturn(Optional.of(order));
+        when(orderRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        orderService.transition(99L, OrderStatus.CREADO, null, null, actingUser);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CREADO);
+        verify(notificationService).onOrderCreated(order);
+    }
+
+    @Test
     void assigningRouteWithoutDriverIdThrows() {
         Order order = Order.builder().id(99L).orderNumber("PED-1").customer(customer)
                 .status(OrderStatus.ALISTADO).createdBy(actingUser.getUser()).build();

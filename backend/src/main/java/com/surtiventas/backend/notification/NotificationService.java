@@ -35,6 +35,26 @@ public class NotificationService {
         send(Role.FACTURADOR, "Nuevo pedido para facturar", order);
     }
 
+    /** A store ordered from the catalog: tell its salesperson to review and confirm it. */
+    public void onPortalOrderToConfirm(Order order) {
+        if (order.getSeller() == null) {
+            return;
+        }
+        NotificationMessage notification = new NotificationMessage(
+                "POR_CONFIRMAR",
+                "Pedido de tienda por confirmar",
+                order.getCustomer().getStoreName() + " te dejó el pedido " + order.getOrderNumber(),
+                order.getId(),
+                order.getOrderNumber(),
+                Instant.now());
+        messagingTemplate.convertAndSend(userTopic(order.getSeller().getId()), notification);
+    }
+
+    /** Personal topic of one user (e.g. a salesperson's own stores). */
+    public static String userTopic(Long userId) {
+        return "/topic/notifications.user." + userId;
+    }
+
     public void onOrderTransition(Order order, OrderStatus from, OrderStatus to) {
         Target target = TARGETS.get(to);
         if (target == null) {

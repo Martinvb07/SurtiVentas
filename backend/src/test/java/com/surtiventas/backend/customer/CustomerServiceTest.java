@@ -25,13 +25,15 @@ class CustomerServiceTest {
     private CustomerRepository customerRepository;
     @Mock
     private CustomerDebtMovementRepository debtMovementRepository;
+    @Mock
+    private com.surtiventas.backend.user.UserRepository userRepository;
 
     private CustomerService customerService;
     private CustomUserDetails actingUser;
 
     @BeforeEach
     void setUp() {
-        customerService = new CustomerService(customerRepository, debtMovementRepository);
+        customerService = new CustomerService(customerRepository, debtMovementRepository, userRepository);
 
         User user = User.builder().id(1L).email("facturador@surtiventas.com").fullName("Facturador Uno")
                 .role(Role.FACTURADOR).active(true).build();

@@ -5,7 +5,10 @@ import com.surtiventas.backend.billing.dto.InvoiceResponse;
 import com.surtiventas.backend.order.Order;
 import com.surtiventas.backend.order.OrderMapper;
 import com.surtiventas.backend.order.dto.OrderResponse;
+import com.surtiventas.backend.portal.dto.CatalogProductResponse;
+import com.surtiventas.backend.portal.dto.PortalOrderRequest;
 import com.surtiventas.backend.portal.dto.PortalSummaryResponse;
+import jakarta.validation.Valid;
 import com.surtiventas.backend.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +19,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,6 +56,28 @@ public class PortalController {
     public ResponseEntity<Page<InvoiceResponse>> invoices(@AuthenticationPrincipal CustomUserDetails buyer,
                                                           Pageable pageable) {
         return ResponseEntity.ok(portalService.invoices(buyer, pageable).map(invoiceMapper::toSummaryResponse));
+    }
+
+    @GetMapping("/catalog")
+    public ResponseEntity<Page<CatalogProductResponse>> catalog(@AuthenticationPrincipal CustomUserDetails buyer,
+                                                                @RequestParam(required = false) Long categoryId,
+                                                                @RequestParam(required = false) String search,
+                                                                @RequestParam(defaultValue = "false") boolean usual,
+                                                                Pageable pageable) {
+        return ResponseEntity.ok(portalService.catalog(buyer, categoryId, search, usual, pageable));
+    }
+
+    @PostMapping("/orders")
+    public ResponseEntity<OrderResponse> placeOrder(@AuthenticationPrincipal CustomUserDetails buyer,
+                                                    @Valid @RequestBody PortalOrderRequest request) {
+        Order order = portalService.placeOrder(buyer, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toResponse(order));
+    }
+
+    @PostMapping("/orders/{id}/cancel")
+    public ResponseEntity<OrderResponse> cancelOrder(@AuthenticationPrincipal CustomUserDetails buyer,
+                                                     @PathVariable Long id) {
+        return ResponseEntity.ok(orderMapper.toResponse(portalService.cancelOrder(buyer, id)));
     }
 
     @PostMapping("/orders/repeat-last")

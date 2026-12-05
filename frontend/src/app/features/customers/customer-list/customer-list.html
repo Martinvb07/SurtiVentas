@@ -42,6 +42,17 @@
         <td mat-cell *matCellDef="let c">{{ c.ownerName }}</td>
       </ng-container>
 
+      <ng-container matColumnDef="seller">
+        <th mat-header-cell *matHeaderCellDef>Vendedor</th>
+        <td mat-cell *matCellDef="let c">
+          @if (c.sellerName) {
+            <span class="seller-tag"><mat-icon>badge</mat-icon>{{ c.sellerName }}</span>
+          } @else {
+            <span class="muted">Sin asignar</span>
+          }
+        </td>
+      </ng-container>
+
       <ng-container matColumnDef="phone">
         <th mat-header-cell *matHeaderCellDef>Teléfono</th>
         <td mat-cell *matCellDef="let c">{{ c.phone || '—' }}</td>
