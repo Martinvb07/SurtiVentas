@@ -1814,3 +1814,23 @@ app-bottom-nav {
     padding-right: 18px !important;
   }
 }
+
+// Right side of a list header: "Exportar" + the page's main button.
+.sv-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+
+  .new-button {
+    margin-left: 0 !important;
+  }
+
+  .sv-export-btn-like {
+    height: 40px;
+    border-radius: 12px !important;
+    font-weight: 700;
+  }
+}

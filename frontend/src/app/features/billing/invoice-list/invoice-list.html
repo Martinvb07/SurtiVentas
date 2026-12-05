@@ -4,6 +4,13 @@
       <h1>Cartera y facturas</h1>
       <p class="subtitle">Facturas emitidas, saldos y vencimientos</p>
     </div>
+    <div class="sv-head-actions">
+      <a mat-stroked-button routerLink="/app/billing/aging" class="sv-export-btn-like">
+        <mat-icon>stacked_bar_chart</mat-icon>
+        Cartera por edades
+      </a>
+      <sv-export-menu [source]="exportSource" />
+    </div>
   </header>
 
   <div class="filters">
@@ -76,7 +83,11 @@
               </button>
               <button mat-menu-item (click)="print(i)">
                 <mat-icon>print</mat-icon>
-                <span>Imprimir / PDF</span>
+                <span>Imprimir</span>
+              </button>
+              <button mat-menu-item (click)="downloadPdf(i)">
+                <mat-icon>picture_as_pdf</mat-icon>
+                <span>Descargar PDF</span>
               </button>
               <button mat-menu-item (click)="registerPayment(i)" [disabled]="i.status === 'PAGADA'">
                 <mat-icon>payments</mat-icon>

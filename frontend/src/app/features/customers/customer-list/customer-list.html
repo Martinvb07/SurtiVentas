@@ -4,12 +4,15 @@
       <h1>Clientes</h1>
       <p class="subtitle">{{ totalElements() }} tienda(s) activa(s)</p>
     </div>
-    @if (canManageCustomers()) {
-      <button mat-flat-button class="new-button" (click)="openCreateDialog()">
-        <mat-icon>add</mat-icon>
-        Nuevo cliente
-      </button>
-    }
+    <div class="sv-head-actions">
+      <sv-export-menu [source]="exportSource" />
+      @if (canManageCustomers()) {
+        <button mat-flat-button class="new-button" (click)="openCreateDialog()">
+          <mat-icon>add</mat-icon>
+          Nuevo cliente
+        </button>
+      }
+    </div>
   </div>
 
   <div class="filters">

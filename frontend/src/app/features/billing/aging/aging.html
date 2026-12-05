@@ -1,0 +1,165 @@
+<div class="ag-page">
+  <header class="ag-head">
+    <div>
+      <h1>Cartera por edades</h1>
+      <p class="subtitle">Cuánto debe cada tienda y hace cuánto. Cobra con un toque por WhatsApp o correo.</p>
+    </div>
+    <div class="sv-head-actions">
+      <sv-export-menu [source]="exportSource" />
+    </div>
+  </header>
+
+  @if (report(); as r) {
+    <div class="ag-kpis">
+      <div>
+        <mat-icon>account_balance_wallet</mat-icon>
+        <span>
+          <small>Cartera total</small>
+          <strong class="numeric">{{ r.totals.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+          <em>{{ r.customersWithDebt }} {{ r.customersWithDebt === 1 ? 'tienda' : 'tiendas' }} con saldo</em>
+        </span>
+      </div>
+      <div [class.is-warn]="overdue() > 0">
+        <mat-icon>schedule</mat-icon>
+        <span>
+          <small>Vencida</small>
+          <strong class="numeric">{{ overdue() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+          <em>{{ overduePct() | number: '1.0-0' }}% de la cartera</em>
+        </span>
+      </div>
+      <div [class.is-warn]="r.overdueCustomers > 0">
+        <mat-icon>store</mat-icon>
+        <span>
+          <small>Tiendas en mora</small>
+          <strong class="numeric">{{ r.overdueCustomers }}</strong>
+          <em>de {{ r.customersWithDebt }} con saldo</em>
+        </span>
+      </div>
+      <div [class.is-bad]="r.totals.over90 > 0">
+        <mat-icon>warning</mat-icon>
+        <span>
+          <small>Más de 90 días</small>
+          <strong class="numeric">{{ r.totals.over90 | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+          <em>difícil de cobrar</em>
+        </span>
+      </div>
+    </div>
+
+    <section class="ag-card">
+      <div class="ag-card__head">
+        <h2>Distribución por antigüedad</h2>
+        <small>Al {{ r.asOf | date: "d 'de' MMMM" }}</small>
+      </div>
+      <div class="ag-bar">
+        @for (b of buckets; track b.key) {
+          @if (r.totals[b.key] > 0) {
+            <span
+              [style.width.%]="pct(r.totals[b.key], r.totals.total)"
+              [style.background]="b.color"
+              [class.is-dim]="bucket() && bucket() !== b.key"
+              [matTooltip]="b.label + ': ' + (r.totals[b.key] | currency: 'COP' : 'symbol-narrow' : '1.0-0')"
+            ></span>
+          }
+        }
+      </div>
+      <div class="ag-legend">
+        @for (b of buckets; track b.key) {
+          <button type="button" [class.is-active]="bucket() === b.key" [class.is-dim]="bucket() && bucket() !== b.key" (click)="toggleBucket(b.key)">
+            <span><i [style.background]="b.color"></i>{{ b.label }}</span>
+            <strong class="numeric">{{ r.totals[b.key] | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+          </button>
+        }
+      </div>
+    </section>
+
+    <div class="ag-filters">
+      <mat-form-field appearance="outline" class="ag-search" subscriptSizing="dynamic">
+        <mat-icon matPrefix>search</mat-icon>
+        <mat-label>Buscar tienda, propietario o vendedor</mat-label>
+        <input matInput [ngModel]="query()" (ngModelChange)="query.set($event)" />
+      </mat-form-field>
+      @if (!isSeller) {
+        <mat-form-field appearance="outline" class="ag-seller" subscriptSizing="dynamic">
+          <mat-label>Vendedor</mat-label>
+          <mat-select [value]="sellerId()" (valueChange)="onSeller($event)">
+            <mat-option [value]="null">Todos</mat-option>
+            @for (s of sellers(); track s.id) {
+              <mat-option [value]="s.id">{{ s.fullName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @if (bucket()) {
+        <button mat-button (click)="bucket.set(null)">
+          <mat-icon>close</mat-icon>
+          Quitar filtro
+        </button>
+      }
+    </div>
+
+    @if (rows().length) {
+      <div class="ag-list">
+        @for (c of rows(); track c.customerId) {
+          <div class="ag-row" role="button" tabindex="0" (click)="open(c)" (keydown.enter)="open(c)">
+            <span class="ag-row__dot" [style.background]="color(c.maxDaysOverdue)"></span>
+            <div class="ag-row__store">
+              <strong>{{ c.storeName }}</strong>
+              <span>
+                {{ c.ownerName }}
+                @if (c.sellerName && !isSeller) {
+                  · {{ c.sellerName }}
+                }
+              </span>
+              @if (c.lastReminderAt) {
+                <span class="ag-row__last"><mat-icon>history</mat-icon>Recordado {{ ago(c.lastReminderAt) }}</span>
+              }
+            </div>
+            <div class="ag-row__age">
+              <span class="ag-days" [style.--c]="color(c.maxDaysOverdue)">
+                {{ c.maxDaysOverdue > 0 ? c.maxDaysOverdue + (c.maxDaysOverdue === 1 ? ' día' : ' días') : 'Al día' }}
+              </span>
+              <small>{{ c.openInvoices }} {{ c.openInvoices === 1 ? 'factura' : 'facturas' }}</small>
+            </div>
+            <div class="ag-row__amount">
+              <strong class="numeric">{{ c.buckets.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+              <div class="ag-bar is-mini">
+                @for (b of buckets; track b.key) {
+                  @if (c.buckets[b.key] > 0) {
+                    <span [style.width.%]="pct(c.buckets[b.key], c.buckets.total)" [style.background]="b.color"></span>
+                  }
+                }
+              </div>
+            </div>
+            <div class="ag-row__actions">
+              <button
+                mat-icon-button
+                class="ag-wa-icon"
+                (click)="whatsapp(c, $event)"
+                [disabled]="!c.phone || sending() === c.customerId"
+                [matTooltip]="c.phone ? 'Recordar por WhatsApp' : 'La tienda no tiene teléfono'"
+              >
+                <mat-icon>chat</mat-icon>
+              </button>
+              <span [matTooltip]="!emailEnabled() ? 'El correo aún no está configurado en el servidor' : !c.email ? 'La tienda no tiene correo' : 'Enviar estado de cuenta por correo'">
+                <button mat-icon-button (click)="email(c, $event)" [disabled]="!emailEnabled() || !c.email || sending() === c.customerId">
+                  <mat-icon>mail</mat-icon>
+                </button>
+              </span>
+              <mat-icon class="ag-row__chev">chevron_right</mat-icon>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <sv-empty
+        icon="celebration"
+        [title]="r.customers.length ? 'Nada con ese filtro' : 'Nadie debe nada'"
+        [hint]="r.customers.length ? 'Prueba con otra búsqueda o antigüedad.' : 'Todas las facturas están pagadas.'"
+      />
+    }
+  } @else {
+    <div class="sv-skeleton" style="height: 96px"></div>
+    <div class="sv-skeleton" style="height: 140px"></div>
+    <div class="sv-skeleton" style="height: 360px"></div>
+  }
+</div>

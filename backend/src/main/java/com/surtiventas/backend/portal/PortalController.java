@@ -40,6 +40,18 @@ public class PortalController {
     private final PortalService portalService;
     private final OrderMapper orderMapper;
     private final InvoiceMapper invoiceMapper;
+    private final com.surtiventas.backend.billing.InvoicePdfService invoicePdfService;
+
+    @GetMapping("/invoices/{id}/pdf")
+    public ResponseEntity<byte[]> invoicePdf(@AuthenticationPrincipal CustomUserDetails buyer,
+                                             @org.springframework.web.bind.annotation.PathVariable Long id) {
+        portalService.requireOwnInvoice(buyer, id);
+        var pdf = invoicePdfService.render(id);
+        return ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + pdf.fileName() + "\"")
+                .body(pdf.data());
+    }
 
     @GetMapping("/summary")
     public ResponseEntity<PortalSummaryResponse> summary(@AuthenticationPrincipal CustomUserDetails buyer) {

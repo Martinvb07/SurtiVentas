@@ -28,9 +28,14 @@ import { ProductForm } from '../product-form/product-form';
 import { StockAdjustDialog } from '../stock-adjust-dialog/stock-adjust-dialog';
 import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
 
+import { Observable, map } from 'rxjs';
+import { ExportMenu } from '../../../shared/export/export-menu';
+import { ExportRequest } from '../../../shared/export/export.service';
+
 @Component({
   selector: 'app-product-list',
   imports: [
+    ExportMenu,
     ReactiveFormsModule,
     CurrencyPipe,
     MatTableModule,
@@ -50,6 +55,56 @@ import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
   styleUrl: './product-list.scss',
 })
 export class ProductList {
+  /** "Exportar": the product list with stock and price, as filtered. */
+  protected readonly exportSource = (): Observable<ExportRequest> => {
+    const lowStock = this.lowStockOnly();
+    return this.catalogService
+      .searchProducts({
+        page: 0,
+        size: 5000,
+        categoryId: this.categoryId(),
+        active: true,
+        lowStock: lowStock ? true : null,
+        search: this.search() || null,
+      })
+      .pipe(
+        map((page) => ({
+          title: lowStock ? 'Productos con stock bajo' : 'Productos',
+          subtitle: this.categories().find((c) => c.id === this.categoryId())?.name ?? 'Todas las categorías',
+          columns: [
+            { label: 'SKU' },
+            { label: 'Producto' },
+            { label: 'Categoría' },
+            { label: 'Unidad' },
+            { label: 'Precio', type: 'money' as const },
+            { label: 'Stock', type: 'number' as const },
+            { label: 'Mínimo', type: 'number' as const },
+            { label: 'Valor inventario', type: 'money' as const },
+          ],
+          rows: page.content.map((p) => [
+            p.sku,
+            p.name,
+            p.category?.name ?? '',
+            p.unitOfMeasure?.name ?? '',
+            p.price,
+            p.stock,
+            p.minStock,
+            p.price * p.stock,
+          ]),
+          totals: [
+            'Total',
+            `${page.content.length} productos`,
+            '',
+            '',
+            '',
+            page.content.reduce((s, p) => s + p.stock, 0),
+            '',
+            page.content.reduce((s, p) => s + p.price * p.stock, 0),
+          ],
+        })),
+      );
+  };
+
   private readonly catalogService = inject(CatalogService);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);

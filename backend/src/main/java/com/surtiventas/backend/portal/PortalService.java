@@ -181,6 +181,18 @@ public class PortalService {
         return orderService.create(new OrderCreateRequest(store.getId(), lines, null), buyer);
     }
 
+    /** The buyer may only download their own store's invoices. */
+    @Transactional(readOnly = true)
+    public void requireOwnInvoice(CustomUserDetails buyer, Long invoiceId) {
+        Customer store = resolveStore(buyer);
+        boolean own = invoiceRepository.findById(invoiceId)
+                .map(i -> i.getCustomer().getId().equals(store.getId()))
+                .orElse(false);
+        if (!own) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Factura no encontrada");
+        }
+    }
+
     private Customer resolveStore(CustomUserDetails buyer) {
         return userRepository.findCustomerByUserId(buyer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT,

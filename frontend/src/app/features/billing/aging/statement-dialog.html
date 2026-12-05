@@ -1,0 +1,101 @@
+@if (st(); as s) {
+  <div class="stm-head">
+    <div>
+      <h2>{{ s.customer.storeName }}</h2>
+      <span class="stm-sub">
+        {{ s.customer.ownerName }}
+        @if (s.customer.phone) {
+          · {{ s.customer.phone }}
+        }
+        @if (s.customer.sellerName) {
+          · Vendedor: {{ s.customer.sellerName }}
+        }
+      </span>
+    </div>
+    <div class="stm-total">
+      <small>Debe</small>
+      <strong class="numeric">{{ s.customer.buckets.total | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+      @if (overdue() > 0) {
+        <span class="numeric">{{ overdue() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} vencido</span>
+      }
+    </div>
+  </div>
+
+  <mat-dialog-content class="stm-body">
+    <div class="ag-bar is-small">
+      @for (b of buckets; track b.key) {
+        @if (s.customer.buckets[b.key] > 0) {
+          <span [style.width.%]="pct(s.customer.buckets[b.key])" [style.background]="b.color" [matTooltip]="b.label"></span>
+        }
+      }
+    </div>
+
+    <h3>Facturas pendientes</h3>
+    <ul class="stm-invoices">
+      @for (i of s.invoices; track i.invoiceId) {
+        <li>
+          <span class="stm-dot" [style.background]="color(i.daysOverdue)"></span>
+          <div class="stm-inv">
+            <strong class="numeric">{{ i.invoiceNumber }}</strong>
+            <span>
+              Pedido {{ i.orderNumber }} · vence {{ i.dueDate | date: 'd MMM y' }}
+              @if (i.paidAmount > 0) {
+                · abonado {{ i.paidAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+              }
+            </span>
+          </div>
+          <span class="stm-days" [style.--c]="color(i.daysOverdue)">
+            {{ i.daysOverdue > 0 ? i.daysOverdue + (i.daysOverdue === 1 ? ' día' : ' días') : 'Al día' }}
+          </span>
+          <strong class="numeric stm-bal">{{ i.balance | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+          <button mat-icon-button (click)="pdf(i.invoiceId, i.invoiceNumber)" matTooltip="Descargar PDF">
+            <mat-icon>picture_as_pdf</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+
+    <h3>Recordatorios enviados</h3>
+    @if (s.reminders.length) {
+      <ul class="stm-reminders">
+        @for (r of s.reminders; track r.id) {
+          <li>
+            <mat-icon [class.is-wa]="r.channel === 'WHATSAPP'">{{ r.channel === 'WHATSAPP' ? 'chat' : 'mail' }}</mat-icon>
+            <span>
+              {{ r.channel === 'WHATSAPP' ? 'WhatsApp' : 'Correo' }} por
+              <strong class="numeric">{{ r.amountDue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+              · {{ r.sentByName }}
+            </span>
+            <small>{{ r.createdAt | date: "d MMM, h:mm a" }}</small>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="stm-none">Todavía no se le ha enviado ningún recordatorio.</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="stm-actions">
+    <button mat-button (click)="ref.close(changed)">Cerrar</button>
+    <span class="stm-spacer"></span>
+    <button mat-stroked-button (click)="downloadAll()" [disabled]="downloading()">
+      <mat-icon>picture_as_pdf</mat-icon>
+      <span class="stm-long">Facturas </span>PDF
+    </button>
+    <button
+      mat-stroked-button
+      (click)="email()"
+      [disabled]="!data.emailEnabled || !s.customer.email || !!sending()"
+      [matTooltip]="!data.emailEnabled ? 'El correo aún no está configurado en el servidor' : !s.customer.email ? 'La tienda no tiene correo' : 'Enviar estado de cuenta con las facturas en PDF'"
+    >
+      <mat-icon>mail</mat-icon>
+      {{ sending() === 'EMAIL' ? 'Enviando…' : 'Correo' }}
+    </button>
+    <button mat-flat-button class="ag-wa" (click)="whatsapp()" [disabled]="!s.customer.phone || !!sending()">
+      <mat-icon>chat</mat-icon>
+      WhatsApp
+    </button>
+  </mat-dialog-actions>
+} @else {
+  <div class="sv-skeleton" style="height: 320px; margin: 24px"></div>
+}

@@ -29,9 +29,14 @@ import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
 import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
 
+import { Observable, map } from 'rxjs';
+import { ExportMenu } from '../../../shared/export/export-menu';
+import { ExportRequest } from '../../../shared/export/export.service';
+
 @Component({
   selector: 'app-order-list',
   imports: [
+    ExportMenu,
     CurrencyPipe,
     DatePipe,
     MatTableModule,
@@ -50,6 +55,36 @@ import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
   styleUrl: './order-list.scss',
 })
 export class OrderList {
+  /** "Exportar": every order matching the current filter, not just this page. */
+  protected readonly exportSource = (): Observable<ExportRequest> => {
+    const status = this.status();
+    return this.ordersService.search({ page: 0, size: 2000, status }).pipe(
+      map((page) => ({
+        title: 'Pedidos',
+        subtitle: status ? `Estado: ${statusDef('order', status).label}` : 'Todos los estados',
+        columns: [
+          { label: 'Pedido' },
+          { label: 'Cliente' },
+          { label: 'Vendedor' },
+          { label: 'Origen' },
+          { label: 'Estado' },
+          { label: 'Creado', type: 'date' as const },
+          { label: 'Total', type: 'money' as const },
+        ],
+        rows: page.content.map((o) => [
+          o.orderNumber,
+          o.customerName,
+          o.sellerName ?? '',
+          o.origin === 'PORTAL' ? 'Catálogo' : 'Visita',
+          statusDef('order', o.status).label,
+          o.createdAt,
+          o.totalAmount,
+        ]),
+        totals: ['Total', `${page.content.length} pedidos`, '', '', '', '', page.content.reduce((s, o) => s + o.totalAmount, 0)],
+      })),
+    );
+  };
+
   private readonly ordersService = inject(OrdersService);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);

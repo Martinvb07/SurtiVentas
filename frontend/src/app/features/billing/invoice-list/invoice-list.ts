@@ -10,6 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { RouterLink } from '@angular/router';
 import { BillingService } from '../billing.service';
 import { InvoicePrintService } from '../invoice-print.service';
 import { InvoiceDetailDialog } from '../invoice-detail-dialog/invoice-detail-dialog';
@@ -20,9 +21,16 @@ import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
 import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
 
+import { Observable, map } from 'rxjs';
+import { ExportMenu } from '../../../shared/export/export-menu';
+import { ExportRequest, saveBlob } from '../../../shared/export/export.service';
+import { statusDef } from '../../../shared/ui/status-chip/status-chip';
+
 @Component({
   selector: 'app-invoice-list',
   imports: [
+    ExportMenu,
+    RouterLink,
     CurrencyPipe,
     DatePipe,
     MatTableModule,
@@ -41,6 +49,51 @@ import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
   styleUrl: './invoice-list.scss',
 })
 export class InvoiceList {
+  /** "Exportar": every invoice matching the current filters. */
+  protected readonly exportSource = (): Observable<ExportRequest> => {
+    const status = this.status();
+    const overdue = this.overdue();
+    return this.billingService.search({ page: 0, size: 5000, status, overdue }).pipe(
+      map((page) => ({
+        title: overdue ? 'Facturas vencidas' : 'Facturas',
+        subtitle: status ? `Estado: ${statusDef('invoice', status).label}` : 'Todos los estados',
+        columns: [
+          { label: 'Factura' },
+          { label: 'Pedido' },
+          { label: 'Cliente' },
+          { label: 'Estado' },
+          { label: 'Emitida', type: 'date' as const },
+          { label: 'Vence', type: 'date' as const },
+          { label: 'Total', type: 'money' as const },
+          { label: 'Abonado', type: 'money' as const },
+          { label: 'Saldo', type: 'money' as const },
+        ],
+        rows: page.content.map((i) => [
+          i.invoiceNumber,
+          i.orderNumber,
+          i.customerName,
+          i.overdue && i.status !== 'PAGADA' ? 'Vencida' : statusDef('invoice', i.status).label,
+          i.issuedAt,
+          i.dueDate,
+          i.totalAmount,
+          i.paidAmount,
+          i.balance,
+        ]),
+        totals: [
+          'Total',
+          `${page.content.length} facturas`,
+          '',
+          '',
+          '',
+          '',
+          page.content.reduce((s, i) => s + i.totalAmount, 0),
+          page.content.reduce((s, i) => s + i.paidAmount, 0),
+          page.content.reduce((s, i) => s + i.balance, 0),
+        ],
+      })),
+    );
+  };
+
   private readonly billingService = inject(BillingService);
   private readonly dialog = inject(MatDialog);
   private readonly printer = inject(InvoicePrintService);
@@ -119,6 +172,13 @@ export class InvoiceList {
   protected viewDetail(invoice: Invoice): void {
     this.billingService.getById(invoice.id).subscribe((full) => {
       this.dialog.open(InvoiceDetailDialog, { width: '520px', data: { invoice: full } });
+    });
+  }
+
+  protected downloadPdf(invoice: Invoice): void {
+    this.billingService.pdf(invoice.id).subscribe({
+      next: (blob) => saveBlob(blob, `Factura-${invoice.invoiceNumber}.pdf`),
+      error: () => this.snackBar.open('No se pudo generar el PDF', 'Cerrar', { duration: 3000 }),
     });
   }
 

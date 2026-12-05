@@ -33,6 +33,16 @@ public class InvoiceController {
 
     private final InvoiceService invoiceService;
     private final InvoiceMapper invoiceMapper;
+    private final InvoicePdfService invoicePdfService;
+
+    @GetMapping("/{id}/pdf")
+    public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
+        InvoicePdfService.InvoicePdf pdf = invoicePdfService.render(id);
+        return ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + pdf.fileName() + "\"")
+                .body(pdf.data());
+    }
 
     @GetMapping
     public ResponseEntity<Page<InvoiceResponse>> search(

@@ -4,12 +4,15 @@
       <h1>Pedidos</h1>
       <p class="subtitle">{{ totalElements() }} pedido(s)</p>
     </div>
-    @if (canCreate()) {
-      <button mat-flat-button class="new-button" (click)="openCreateDialog()">
-        <mat-icon>add</mat-icon>
-        Nuevo pedido
-      </button>
-    }
+    <div class="sv-head-actions">
+      <sv-export-menu [source]="exportSource" />
+      @if (canCreate()) {
+        <button mat-flat-button class="new-button" (click)="openCreateDialog()">
+          <mat-icon>add</mat-icon>
+          Nuevo pedido
+        </button>
+      }
+    </div>
   </div>
 
   @if (toConfirm() > 0 && status() !== 'POR_CONFIRMAR') {

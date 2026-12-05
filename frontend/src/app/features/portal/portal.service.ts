@@ -26,6 +26,10 @@ export class PortalService {
     return this.http.get<Page<Invoice>>(`${this.baseUrl}/invoices`, { params });
   }
 
+  invoicePdf(id: number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/invoices/${id}/pdf`, { responseType: 'blob' });
+  }
+
   catalog(params: { categoryId?: number | null; search?: string; usual?: boolean; page?: number; size?: number }): Observable<Page<CatalogProduct>> {
     let p = new HttpParams().set('page', params.page ?? 0).set('size', params.size ?? 48).set('sort', 'name,asc');
     if (params.categoryId != null) p = p.set('categoryId', params.categoryId);

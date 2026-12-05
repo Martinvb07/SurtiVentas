@@ -15,6 +15,14 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
 
     Optional<Invoice> findByOrderId(Long orderId);
 
+    // ---- Cartera (aging) ----
+
+    @Query("select i from Invoice i join fetch i.customer c join fetch i.order left join fetch c.seller " +
+            "where i.status <> com.surtiventas.backend.billing.InvoiceStatus.PAGADA " +
+            "and (:customerId is null or c.id = :customerId) " +
+            "and (:sellerId is null or c.seller.id = :sellerId) order by i.dueDate")
+    List<Invoice> findOpen(@Param("customerId") Long customerId, @Param("sellerId") Long sellerId);
+
     // ---- Buyer portal (account statement) ----
 
     long countByCustomerIdAndStatusNot(Long customerId, InvoiceStatus status);

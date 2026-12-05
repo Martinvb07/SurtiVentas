@@ -76,4 +76,9 @@ export class BillingService {
   getReceiptFile(paymentId: number): Observable<Blob> {
     return this.http.get(`${environment.apiUrl}/payments/${paymentId}/receipt/file`, { responseType: 'blob' });
   }
+
+  /** The invoice as a PDF file (for downloading, attaching or sharing). */
+  pdf(invoiceId: number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${invoiceId}/pdf`, { responseType: 'blob' });
+  }
 }

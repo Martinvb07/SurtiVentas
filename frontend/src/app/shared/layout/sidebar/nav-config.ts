@@ -56,6 +56,12 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: [Role.VENDEDOR],
       },
       {
+        label: 'Cartera por edades',
+        icon: 'stacked_bar_chart',
+        route: '/app/billing/aging',
+        roles: [Role.VENDEDOR],
+      },
+      {
         label: 'Mis comisiones',
         icon: 'paid',
         route: '/app/commissions/me',
@@ -111,6 +117,12 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Cartera y facturas',
         icon: 'account_balance_wallet',
         route: '/app/billing/invoices',
+        roles: [Role.ADMINISTRADOR, Role.FACTURADOR],
+      },
+      {
+        label: 'Cartera por edades',
+        icon: 'stacked_bar_chart',
+        route: '/app/billing/aging',
         roles: [Role.ADMINISTRADOR, Role.FACTURADOR],
       },
       {

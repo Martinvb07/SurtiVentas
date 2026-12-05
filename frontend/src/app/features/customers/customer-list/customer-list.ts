@@ -24,9 +24,14 @@ import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
 import { persistedSignal } from '../../../shared/ui/persisted/persisted-signal';
 import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
 
+import { Observable, map } from 'rxjs';
+import { ExportMenu } from '../../../shared/export/export-menu';
+import { ExportRequest } from '../../../shared/export/export.service';
+
 @Component({
   selector: 'app-customer-list',
   imports: [
+    ExportMenu,
     ReactiveFormsModule,
     CurrencyPipe,
     MatTableModule,
@@ -44,6 +49,40 @@ import { handleListQuery } from '../../../shared/ui/command-palette/list-query';
   styleUrl: './customer-list.scss',
 })
 export class CustomerList {
+  /** "Exportar": every active store matching the current filters. */
+  protected readonly exportSource = (): Observable<ExportRequest> => {
+    const classification = this.classification();
+    return this.customersService
+      .search({ page: 0, size: 5000, classification, active: true, search: this.search() || null })
+      .pipe(
+        map((page) => ({
+          title: 'Clientes',
+          subtitle: classification ? `Clasificación ${classification}` : 'Todas las tiendas activas',
+          columns: [
+            { label: 'Tienda' },
+            { label: 'Propietario' },
+            { label: 'Celular' },
+            { label: 'Dirección' },
+            { label: 'Vendedor' },
+            { label: 'Clase' },
+            { label: 'Cupo', type: 'money' as const },
+            { label: 'Deuda', type: 'money' as const },
+          ],
+          rows: page.content.map((c) => [
+            c.storeName,
+            c.ownerName,
+            c.phone ?? '',
+            c.address,
+            c.sellerName ?? '',
+            c.classification,
+            c.creditLimit,
+            c.currentDebt,
+          ]),
+          totals: ['Total', `${page.content.length} tiendas`, '', '', '', '', '', page.content.reduce((s, c) => s + c.currentDebt, 0)],
+        })),
+      );
+  };
+
   private readonly customersService = inject(CustomersService);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(MatDialog);
