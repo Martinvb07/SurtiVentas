@@ -91,9 +91,11 @@ public class InvoiceService {
         orderService.transition(order.getId(), OrderStatus.FACTURADO, "Factura generada", null, actingUser);
 
         // Generating the invoice commits the sale, so it decreases stock per line.
+        // Batch-tracked products leave FEFO; the line keeps which lots to pick.
         for (OrderLine line : order.getLines()) {
-            productService.adjustStock(line.getProduct().getId(), -line.getQuantity(),
+            List<ProductService.FefoPick> picks = productService.takeStock(line.getProduct().getId(), line.getQuantity(),
                     "Venta facturada — pedido " + order.getOrderNumber(), actingUser);
+            line.setPickedLots(ProductService.formatPicks(picks));
         }
 
         Invoice invoice = Invoice.builder()

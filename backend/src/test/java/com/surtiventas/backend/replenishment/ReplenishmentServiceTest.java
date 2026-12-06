@@ -30,6 +30,8 @@ class ReplenishmentServiceTest {
     private SupplierProductRepository supplierProductRepository;
     @Mock
     private OrderRepository orderRepository;
+    @Mock
+    private com.surtiventas.backend.purchasing.PurchaseOrderRepository purchaseOrderRepository;
 
     @InjectMocks
     private ReplenishmentService service;
@@ -77,5 +79,25 @@ class ReplenishmentServiceTest {
         when(orderRepository.soldQuantitiesByProductSince(any())).thenReturn(List.of());
 
         assertThat(service.getSuggestions()).isEmpty();
+    }
+
+    @Test
+    void unitsAlreadyOnOrderAreDiscountedAndCoveredProductsDropOut() {
+        Product partly = Product.builder().id(10L).sku("A").name("Prod A").stock(5).minStock(10).build();
+        Product covered = Product.builder().id(11L).sku("B").name("Prod B").stock(0).minStock(5).build();
+        when(productRepository.findLowStock(any())).thenReturn(List.of(partly, covered));
+        when(orderRepository.soldQuantitiesByProductSince(any())).thenReturn(List.of());
+        // 10 of A and 10 of B already on open purchase orders.
+        when(purchaseOrderRepository.unitsOnOrderByProduct())
+                .thenReturn(List.<Object[]>of(new Object[]{10L, 10L}, new Object[]{11L, 10L}));
+        when(supplierProductRepository.findByProductIdOrderByCostAsc(eq(10L))).thenReturn(List.of());
+
+        List<SupplierReplenishment> groups = service.getSuggestions();
+
+        // A: up-to 20 - stock 5 - 10 on order = 5 more. B: up-to 10 - 0 - 10 = covered.
+        assertThat(groups).hasSize(1);
+        assertThat(groups.get(0).items()).hasSize(1);
+        assertThat(groups.get(0).items().get(0).suggestedQty()).isEqualTo(5);
+        assertThat(groups.get(0).items().get(0).onOrder()).isEqualTo(10);
     }
 }

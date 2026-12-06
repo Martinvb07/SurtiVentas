@@ -1,0 +1,98 @@
+<div class="wh-page">
+  <header class="wh-head">
+    <div>
+      <h1>Vencimientos</h1>
+      <p class="subtitle">Lotes vencidos para dar de baja y lotes que vencen pronto para despachar primero.</p>
+    </div>
+    <div class="sv-head-actions">
+      <sv-export-menu [source]="exportSource" />
+    </div>
+  </header>
+
+  <div class="wh-kpis">
+    <div [class.is-bad]="expired().length > 0">
+      <mat-icon>dangerous</mat-icon>
+      <span>
+        <small>Vencidos en bodega</small>
+        <strong class="numeric">{{ units(expired()) }} und</strong>
+        <em>{{ expired().length }} lotes · {{ expiredValue() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</em>
+      </span>
+    </div>
+    <div [class.is-warn]="week().length > 0">
+      <mat-icon>alarm</mat-icon>
+      <span>
+        <small>Vencen esta semana</small>
+        <strong class="numeric">{{ units(week()) }} und</strong>
+        <em>{{ week().length }} lotes</em>
+      </span>
+    </div>
+    <div>
+      <mat-icon>event_upcoming</mat-icon>
+      <span>
+        <small>Por vencer en {{ days() }} días</small>
+        <strong class="numeric">{{ upcomingValue() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+        <em>{{ units(upcoming()) }} und en {{ upcoming().length }} lotes</em>
+      </span>
+    </div>
+  </div>
+
+  <div class="wh-toolbar">
+    <div class="wh-seg" role="tablist" aria-label="Ventana de días">
+      @for (d of windows; track d) {
+        <button type="button" [class.is-active]="days() === d" (click)="days.set(d)">{{ d }} días</button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (!loading() && lots().length === 0) {
+    <sv-empty icon="verified" title="Nada por vencer" [hint]="'Ningún lote vence en los próximos ' + days() + ' días.'" />
+  }
+
+  @if (expired().length) {
+    <h2 class="wh-section-title">Vencidos <span class="count">{{ expired().length }}</span></h2>
+    <div class="wh-list">
+      @for (lot of expired(); track lot.batchId) {
+        <ng-container *ngTemplateOutlet="row; context: { $implicit: lot }" />
+      }
+    </div>
+  }
+
+  @if (upcoming().length) {
+    <h2 class="wh-section-title">Por vencer <span class="count">{{ upcoming().length }}</span></h2>
+    <div class="wh-list">
+      @for (lot of upcoming(); track lot.batchId) {
+        <ng-container *ngTemplateOutlet="row; context: { $implicit: lot }" />
+      }
+    </div>
+  }
+</div>
+
+<ng-template #row let-lot>
+  <div class="ex-row" [attr.data-tone]="tone(lot.daysLeft)">
+    <span class="ex-row__bar"></span>
+    <div class="ex-row__product">
+      <strong>{{ lot.productName }}</strong>
+      <small>Lote {{ lot.batchNumber }} · {{ lot.sku }}</small>
+    </div>
+    <div class="ex-row__when">
+      <strong>{{ label(lot.daysLeft) }}</strong>
+      <small>{{ lot.expirationDate | date: 'dd MMM yyyy' }}</small>
+    </div>
+    <div class="ex-row__qty"><strong>{{ lot.quantity }}</strong><small>und</small></div>
+    <div class="ex-row__value">
+      <strong>{{ lot.value | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong><small>a precio de venta</small>
+    </div>
+    <div class="ex-row__actions">
+      <button mat-icon-button (click)="openLots(lot)" matTooltip="Ver lotes del producto" aria-label="Ver lotes">
+        <mat-icon>event_available</mat-icon>
+      </button>
+      @if (lot.daysLeft < 0) {
+        <button mat-stroked-button class="ex-off" (click)="writeOff(lot)"><mat-icon>delete_sweep</mat-icon>Dar de baja</button>
+      }
+    </div>
+  </div>
+</ng-template>

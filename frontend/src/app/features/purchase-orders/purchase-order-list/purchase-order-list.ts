@@ -134,7 +134,8 @@ export class PurchaseOrderList {
 
   private openTransitionDialog(purchaseOrder: PurchaseOrder, targetStatus: PurchaseOrderStatus, title: string, confirmLabel: string): void {
     const ref = this.dialog.open(TransitionDialog, {
-      width: '420px',
+      width: targetStatus === 'INGRESADA' ? '600px' : '420px',
+      maxWidth: 'calc(100vw - 16px)',
       data: { purchaseOrder, targetStatus, title, confirmLabel },
     });
     ref.afterClosed().subscribe((updated) => {

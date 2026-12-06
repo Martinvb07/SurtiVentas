@@ -36,6 +36,10 @@ public class Product {
     @Column(nullable = false, unique = true, length = 40)
     private String sku;
 
+    /** EAN/UPC printed on the package, read by the warehouse scanner. */
+    @Column(length = 64, unique = true)
+    private String barcode;
+
     @Column(nullable = false, length = 150)
     private String name;
 

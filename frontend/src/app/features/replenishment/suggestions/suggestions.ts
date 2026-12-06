@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -25,6 +25,7 @@ export class SuggestionsPage {
   protected readonly groups = signal<SupplierReplenishment[]>([]);
   protected readonly loading = signal(true);
   protected readonly generating = signal<number | null>(null);
+  protected readonly withSupplier = computed(() => this.groups().filter((g) => g.supplierId != null));
 
   constructor() {
     this.load();
@@ -49,9 +50,26 @@ export class SuggestionsPage {
     return group.items.reduce((sum, item) => sum + this.lineSubtotal(item), 0);
   }
 
+  /** One draft purchase order per supplier, with the quantities as edited here. */
+  protected async generateAll(): Promise<void> {
+    const groups = this.withSupplier();
+    let created = 0;
+    for (const group of groups) {
+      if (await this.generate(group, true)) created++;
+    }
+    if (created) {
+      this.snackBar.open(`${created} órdenes de compra creadas en borrador: revísalas y envíalas`, 'Cerrar', { duration: 5000 });
+    }
+  }
+
   /** Turns a supplier's suggestions into a draft purchase order. */
-  protected generate(group: SupplierReplenishment): void {
+  protected generate(group: SupplierReplenishment, quiet = false): Promise<boolean> {
+    return new Promise((resolve) => this.generateOne(group, quiet, resolve));
+  }
+
+  private generateOne(group: SupplierReplenishment, quiet: boolean, done: (ok: boolean) => void): void {
     if (group.supplierId == null) {
+      done(false);
       return;
     }
     this.generating.set(group.supplierId);
@@ -69,11 +87,15 @@ export class SuggestionsPage {
         next: () => {
           this.generating.set(null);
           this.groups.update((groups) => groups.filter((g) => g.supplierId !== group.supplierId));
-          this.snackBar.open(`Orden de compra creada para ${group.supplierName} (borrador)`, 'Cerrar', { duration: 4000 });
+          if (!quiet) {
+            this.snackBar.open(`Orden de compra creada para ${group.supplierName} (borrador)`, 'Cerrar', { duration: 4000 });
+          }
+          done(true);
         },
         error: (err) => {
           this.generating.set(null);
           this.snackBar.open(err?.error?.message ?? 'No se pudo crear la orden de compra', 'Cerrar', { duration: 5000 });
+          done(false);
         },
       });
   }

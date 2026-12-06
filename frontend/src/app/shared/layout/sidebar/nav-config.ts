@@ -211,6 +211,18 @@ export const NAV_SECTIONS: NavSection[] = [
             roles: [Role.ADMINISTRADOR, Role.BODEGUERO, Role.VENDEDOR],
           },
           {
+            label: 'Vencimientos',
+            icon: 'event_busy',
+            route: '/app/catalog/expiry',
+            roles: [Role.ADMINISTRADOR, Role.BODEGUERO],
+          },
+          {
+            label: 'Conteo físico',
+            icon: 'fact_check',
+            route: '/app/catalog/counts',
+            roles: [Role.ADMINISTRADOR, Role.BODEGUERO],
+          },
+          {
             label: 'Categorías',
             icon: 'sell',
             route: '/app/catalog/categories',

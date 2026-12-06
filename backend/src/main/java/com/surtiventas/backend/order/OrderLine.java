@@ -55,4 +55,11 @@ public class OrderLine {
     /** Why unitPrice differs from listPrice ("Precio especial", "Promo …"). */
     @Column(name = "price_note", length = 160)
     private String priceNote;
+
+    /**
+     * Lots the invoiced units were taken from (FEFO), as
+     * {@code "LOT|qty|yyyy-mm-dd;..."}; null for products without lots.
+     */
+    @Column(name = "picked_lots", length = 255)
+    private String pickedLots;
 }

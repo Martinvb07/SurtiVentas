@@ -30,7 +30,8 @@ public final class ProductSpecifications {
                 String pattern = "%" + search.toLowerCase() + "%";
                 predicates = cb.and(predicates, cb.or(
                         cb.like(cb.lower(root.get("name")), pattern),
-                        cb.like(cb.lower(root.get("sku")), pattern)
+                        cb.like(cb.lower(root.get("sku")), pattern),
+                        cb.equal(root.get("barcode"), search.trim())
                 ));
             }
 

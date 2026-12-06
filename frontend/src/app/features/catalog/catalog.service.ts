@@ -5,7 +5,12 @@ import { environment } from '../../../environments/environment';
 import { Page } from '../../core/models/page.model';
 import { Category, CategoryRequest } from './models/category.model';
 import {
+  ExpiringBatch,
+  FefoPick,
+  InventoryCount,
   Product,
+  ProductBatch,
+  ProductBatchRequest,
   ProductCreateRequest,
   ProductUpdateRequest,
   StockMovement,
@@ -59,6 +64,62 @@ export class CatalogService {
 
   getStockMovements(id: number): Observable<StockMovement[]> {
     return this.http.get<StockMovement[]>(`${this.baseUrl}/products/${id}/stock-movements`);
+  }
+
+  /** Scanner lookup: products whose barcode or SKU is exactly this code. */
+  lookup(code: string): Observable<Product[]> {
+    return this.http.get<Product[]>(`${this.baseUrl}/products/lookup`, { params: { code } });
+  }
+
+  getBatches(productId: number): Observable<ProductBatch[]> {
+    return this.http.get<ProductBatch[]>(`${this.baseUrl}/products/${productId}/batches`);
+  }
+
+  /** Enters a lot: its units go into stock. */
+  addBatch(productId: number, request: ProductBatchRequest): Observable<ProductBatch> {
+    return this.http.post<ProductBatch>(`${this.baseUrl}/products/${productId}/batches`, request);
+  }
+
+  writeOffBatch(productId: number, batchId: number): Observable<ProductBatch> {
+    return this.http.post<ProductBatch>(`${this.baseUrl}/products/${productId}/batches/${batchId}/write-off`, {});
+  }
+
+  expiring(days: number): Observable<ExpiringBatch[]> {
+    return this.http.get<ExpiringBatch[]>(`${this.baseUrl}/products/batches/expiring`, { params: { days } });
+  }
+
+  fefoPlan(lines: { productId: number; quantity: number }[]): Observable<Record<number, FefoPick[]>> {
+    return this.http.post<Record<number, FefoPick[]>>(`${this.baseUrl}/products/fefo-plan`, lines);
+  }
+
+  // ---- Physical counts ----
+
+  counts(): Observable<InventoryCount[]> {
+    return this.http.get<InventoryCount[]>(`${this.baseUrl}/inventory-counts`);
+  }
+
+  count(id: number): Observable<InventoryCount> {
+    return this.http.get<InventoryCount>(`${this.baseUrl}/inventory-counts/${id}`);
+  }
+
+  startCount(categoryId: number | null, note: string | null): Observable<InventoryCount> {
+    return this.http.post<InventoryCount>(`${this.baseUrl}/inventory-counts`, { categoryId, note });
+  }
+
+  recordCount(id: number, productId: number, counted: number): Observable<InventoryCount> {
+    return this.http.put<InventoryCount>(`${this.baseUrl}/inventory-counts/${id}/lines/${productId}`, { counted });
+  }
+
+  scanCount(id: number, code: string, quantity = 1): Observable<InventoryCount> {
+    return this.http.post<InventoryCount>(`${this.baseUrl}/inventory-counts/${id}/scan`, { code, quantity });
+  }
+
+  closeCount(id: number): Observable<InventoryCount> {
+    return this.http.post<InventoryCount>(`${this.baseUrl}/inventory-counts/${id}/close`, {});
+  }
+
+  cancelCount(id: number): Observable<InventoryCount> {
+    return this.http.post<InventoryCount>(`${this.baseUrl}/inventory-counts/${id}/cancel`, {});
   }
 
   getCategories(): Observable<Category[]> {

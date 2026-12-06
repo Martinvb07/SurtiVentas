@@ -18,6 +18,8 @@ export type OrderOrigin = 'VISITA' | 'PORTAL';
 export interface OrderLine {
   id: number;
   productId: number;
+  /** Lots the invoiced units come from, "LOT|qty|yyyy-mm-dd;..." (batch-tracked products). */
+  pickedLots?: string | null;
   productSku: string;
   productName: string;
   quantity: number;

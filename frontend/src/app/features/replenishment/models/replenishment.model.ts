@@ -6,6 +6,8 @@ export interface ReplenishmentItem {
   stock: number;
   minStock: number;
   demand30: number;
+  /** Units already on open purchase orders (already discounted from suggestedQty). */
+  onOrder: number;
   suggestedQty: number;
   unitCost: number | null;
   estimatedCost: number | null;

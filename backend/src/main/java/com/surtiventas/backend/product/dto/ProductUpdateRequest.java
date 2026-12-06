@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 
 public record ProductUpdateRequest(
         @NotBlank @Size(max = 150) String name,
+        @Size(max = 64) String barcode,
         @Size(max = 500) String description,
         @NotNull Long categoryId,
         @NotNull Long unitOfMeasureId,

@@ -43,6 +43,11 @@ public class ProductBatch {
     @Column(nullable = false)
     private Integer quantity;
 
+    /** Units the lot came in with; {@code quantity} is what is left of it. */
+    @Column(name = "received_quantity", nullable = false)
+    @Builder.Default
+    private Integer receivedQuantity = 0;
+
     @Column(name = "expiration_date", nullable = false)
     private LocalDate expirationDate;
 

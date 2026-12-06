@@ -22,6 +22,27 @@
         <span class="status-chip target" [class.danger]="destructive()">{{ label(data.targetStatus) }}</span>
       </div>
 
+      @if (lotLines().length) {
+        <div class="po-lots">
+          <p class="po-lots__hint"><mat-icon>event_available</mat-icon>Anota el lote y la fecha de vencimiento de lo que llegó.</p>
+          @for (l of lotLines(); track l.id) {
+            <div class="po-lots__row">
+              <div class="po-lots__product"><strong>{{ l.productName }}</strong><small>{{ l.quantity }} und</small></div>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Lote</mat-label>
+                <input matInput [ngModel]="lots()[l.id].batchNumber" (ngModelChange)="setLot(l.id, 'batchNumber', $event)" [ngModelOptions]="{ standalone: true }" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Vence</mat-label>
+                <input matInput [matDatepicker]="dp" [min]="minDate" [ngModel]="lots()[l.id].expirationDate" (ngModelChange)="setLot(l.id, 'expirationDate', $event)" [ngModelOptions]="{ standalone: true }" />
+                <mat-datepicker-toggle matIconSuffix [for]="dp"></mat-datepicker-toggle>
+                <mat-datepicker #dp></mat-datepicker>
+              </mat-form-field>
+            </div>
+          }
+        </div>
+      }
+
       <mat-form-field appearance="outline" class="note-field">
         <mat-label>Nota (opcional)</mat-label>
         <textarea matInput formControlName="note" rows="2" placeholder="Agrega un comentario para el historial…"></textarea>
@@ -35,7 +56,7 @@
         type="submit"
         class="confirm-button"
         [class.danger]="destructive()"
-        [disabled]="saving()"
+        [disabled]="saving() || !lotsReady()"
       >
         @if (saving()) {
           <mat-spinner diameter="18" />

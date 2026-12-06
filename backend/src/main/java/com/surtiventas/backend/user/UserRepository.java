@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByRoleAndActiveTrue(Role role);
 
+    Optional<User> findFirstByRoleAndActiveTrueOrderByIdAsc(Role role);
+
     List<User> findAllByOrderByActiveDescFullNameAsc();
 
     /** The store linked to a buyer account, resolved without lazy-loading. */

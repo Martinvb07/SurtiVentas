@@ -1,6 +1,10 @@
 package com.surtiventas.backend.replenishment;
 
+import com.surtiventas.backend.replenishment.dto.GeneratedPurchaseOrder;
 import com.surtiventas.backend.replenishment.dto.SupplierReplenishment;
+import com.surtiventas.backend.security.CustomUserDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PostMapping;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +28,16 @@ import java.util.List;
 public class ReplenishmentController {
 
     private final ReplenishmentService replenishmentService;
+    private final AutoPurchaseService autoPurchaseService;
 
     @GetMapping("/suggestions")
     public ResponseEntity<List<SupplierReplenishment>> suggestions() {
         return ResponseEntity.ok(replenishmentService.getSuggestions());
+    }
+
+    /** Creates one draft purchase order per supplier from the current suggestions. */
+    @PostMapping("/generate")
+    public ResponseEntity<List<GeneratedPurchaseOrder>> generate(@AuthenticationPrincipal CustomUserDetails user) {
+        return ResponseEntity.ok(autoPurchaseService.generateDrafts(user));
     }
 }

@@ -9,6 +9,21 @@ export const CATALOG_ROUTES: Routes = [
     canActivate: [roleGuard([Role.ADMINISTRADOR, Role.BODEGUERO, Role.VENDEDOR])],
   },
   {
+    path: 'expiry',
+    loadComponent: () => import('./expiry/expiry-page').then((m) => m.ExpiryPage),
+    canActivate: [roleGuard([Role.ADMINISTRADOR, Role.BODEGUERO])],
+  },
+  {
+    path: 'counts',
+    loadComponent: () => import('./counts/counts-page').then((m) => m.CountsPage),
+    canActivate: [roleGuard([Role.ADMINISTRADOR, Role.BODEGUERO])],
+  },
+  {
+    path: 'counts/:id',
+    loadComponent: () => import('./counts/count-page').then((m) => m.CountPage),
+    canActivate: [roleGuard([Role.ADMINISTRADOR, Role.BODEGUERO])],
+  },
+  {
     path: 'categories',
     loadComponent: () => import('./category-list/category-list').then((m) => m.CategoryList),
     canActivate: [roleGuard([Role.ADMINISTRADOR])],

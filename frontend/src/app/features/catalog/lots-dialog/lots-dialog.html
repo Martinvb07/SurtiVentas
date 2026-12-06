@@ -1,0 +1,95 @@
+<h2 mat-dialog-title class="lt-title">
+  <mat-icon>event_available</mat-icon>
+  <span>Lotes · {{ data.product.name }}</span>
+</h2>
+
+<mat-dialog-content class="lt-body">
+  <div class="lt-summary">
+    <div><small>En inventario</small><strong>{{ stock() }}</strong></div>
+    <div><small>En lotes</small><strong>{{ inLots() }}</strong></div>
+    <div [class.lt-warn]="untracked() > 0">
+      <small>Sin lote</small><strong>{{ untracked() }}</strong>
+    </div>
+  </div>
+  <p class="lt-hint">
+    <mat-icon>info</mat-icon>
+    Cada venta descuenta primero del lote que vence antes (FEFO). Los lotes vencidos no se despachan: dalos de baja.
+  </p>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @for (lot of active(); track lot.id) {
+    <div class="lt-lot" [attr.data-tone]="tone(days(lot.expirationDate))">
+      <div class="lt-lot__main">
+        <div class="lt-lot__head">
+          <strong>{{ lot.batchNumber }}</strong>
+          @if (lot.id === nextOut()) {
+            <span class="lt-next" matTooltip="Las próximas ventas salen de este lote">Sale primero</span>
+          }
+        </div>
+        <span class="lt-exp">
+          <mat-icon>{{ days(lot.expirationDate) < 0 ? 'dangerous' : 'event' }}</mat-icon>
+          {{ lot.expirationDate | date: 'dd MMM yyyy' }} · {{ label(days(lot.expirationDate)) }}
+        </span>
+        <div class="lt-bar"><span [style.width.%]="used(lot)"></span></div>
+      </div>
+      <div class="lt-lot__qty">
+        <strong>{{ lot.quantity }}</strong>
+        <small>de {{ lot.receivedQuantity }}</small>
+      </div>
+      @if (data.canManage) {
+        <button mat-icon-button (click)="writeOff(lot)" matTooltip="Dar de baja lo que queda" aria-label="Dar de baja">
+          <mat-icon>delete_sweep</mat-icon>
+        </button>
+      }
+    </div>
+  } @empty {
+    @if (!loading()) {
+      <div class="lt-empty">No hay lotes con unidades. Ingresa el primero cuando llegue mercancía.</div>
+    }
+  }
+
+  @if (finished().length) {
+    <div class="lt-finished">
+      <small>Agotados o dados de baja</small>
+      @for (lot of finished(); track lot.id) {
+        <span>{{ lot.batchNumber }} · {{ lot.expirationDate | date: 'dd/MM/yy' }}</span>
+      }
+    </div>
+  }
+
+  @if (data.canManage) {
+    @if (adding()) {
+      <form class="lt-form" [formGroup]="form" (ngSubmit)="addLot()">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Lote</mat-label>
+          <input matInput formControlName="batchNumber" placeholder="L-2612" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Unidades</mat-label>
+          <input matInput type="number" min="1" formControlName="quantity" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Vence</mat-label>
+          <input matInput [matDatepicker]="exp" [min]="minDate" formControlName="expirationDate" />
+          <mat-datepicker-toggle matIconSuffix [for]="exp"></mat-datepicker-toggle>
+          <mat-datepicker #exp></mat-datepicker>
+        </mat-form-field>
+        <div class="lt-form__actions">
+          <button mat-button type="button" (click)="adding.set(false)">Cancelar</button>
+          <button mat-flat-button class="new-button" type="submit" [disabled]="saving()">Ingresar al inventario</button>
+        </div>
+      </form>
+    } @else {
+      <button mat-stroked-button class="lt-add" (click)="startAdding()">
+        <mat-icon>add</mat-icon>Ingresar lote
+      </button>
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Cerrar</button>
+</mat-dialog-actions>

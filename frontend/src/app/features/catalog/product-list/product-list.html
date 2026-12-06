@@ -17,9 +17,12 @@
 
   <div class="filters">
     <mat-form-field appearance="outline" class="search-field">
-      <mat-label>Buscar por nombre o SKU</mat-label>
+      <mat-label>Buscar por nombre, SKU o código de barras</mat-label>
       <input matInput [formControl]="searchControl" />
       <mat-icon matPrefix>search</mat-icon>
+      <button mat-icon-button matSuffix type="button" (click)="scan()" aria-label="Escanear código de barras">
+        <mat-icon>barcode_scanner</mat-icon>
+      </button>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="category-field">
@@ -72,6 +75,11 @@
             }
             {{ p.stock }}
           </span>
+          @if (p.batchTracked) {
+            <button class="lot-chip" type="button" (click)="openLots(p)" matTooltip="Ver lotes y vencimientos">
+              <mat-icon>event_available</mat-icon>Lotes
+            </button>
+          }
         </td>
       </ng-container>
 
@@ -97,6 +105,12 @@
               <button mat-menu-item (click)="openStockDialog(p)">
                 <mat-icon>inventory</mat-icon>
                 <span>Ajustar stock</span>
+              </button>
+            }
+            @if (p.batchTracked) {
+              <button mat-menu-item (click)="openLots(p)">
+                <mat-icon>event_available</mat-icon>
+                <span>Lotes y vencimientos</span>
               </button>
             }
             @if (canManageCatalog()) {

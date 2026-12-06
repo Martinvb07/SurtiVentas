@@ -8,6 +8,9 @@ export interface PurchaseOrderLine {
   quantity: number;
   unitCost: number;
   subtotal: number;
+  batchTracked?: boolean;
+  batchNumber?: string | null;
+  expirationDate?: string | null;
 }
 
 export interface PurchaseOrder {
@@ -39,6 +42,8 @@ export interface PurchaseOrderCreateRequest {
 export interface PurchaseOrderTransitionRequest {
   targetStatus: PurchaseOrderStatus;
   note: string | null;
+  /** Lot and expiry of each batch-tracked line, when entering the goods into inventory. */
+  lots?: { lineId: number; batchNumber: string; expirationDate: string }[];
 }
 
 export interface PurchaseOrderHistoryEntry {

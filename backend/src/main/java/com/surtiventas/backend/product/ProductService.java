@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -41,11 +43,16 @@ public class ProductService {
         if (productRepository.existsBySku(request.sku())) {
             throw new ApiException(HttpStatus.CONFLICT, "A product with this SKU already exists");
         }
+        String barcode = normalizeBarcode(request.barcode());
+        if (barcode != null && productRepository.existsByBarcode(barcode)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ese código de barras ya está asignado a otro producto");
+        }
         Category category = findCategory(request.categoryId());
         UnitOfMeasure unit = findUnit(request.unitOfMeasureId());
 
         Product product = Product.builder()
                 .sku(request.sku())
+                .barcode(barcode)
                 .name(request.name())
                 .description(request.description())
                 .category(category)
@@ -62,9 +69,14 @@ public class ProductService {
     @Transactional
     public Product update(Long id, ProductUpdateRequest request) {
         Product product = findById(id);
+        String barcode = normalizeBarcode(request.barcode());
+        if (barcode != null && productRepository.existsByBarcodeAndIdNot(barcode, id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ese código de barras ya está asignado a otro producto");
+        }
         Category category = findCategory(request.categoryId());
         UnitOfMeasure unit = findUnit(request.unitOfMeasureId());
 
+        product.setBarcode(barcode);
         product.setName(request.name());
         product.setDescription(request.description());
         product.setCategory(category);
@@ -83,8 +95,40 @@ public class ProductService {
         productRepository.save(product);
     }
 
+    /**
+     * Stock movement. For batch-tracked products an outgoing movement also
+     * consumes lots first-expired-first-out (FEFO): lots still in date by
+     * expiry, and expired ones only when nothing else is left.
+     */
     @Transactional
     public Product adjustStock(Long productId, Integer quantityDelta, String reason, CustomUserDetails actingUser) {
+        Product product = applyMovement(productId, quantityDelta, reason, actingUser);
+        if (product.isBatchTracked() && quantityDelta < 0) {
+            consumeFefo(product.getId(), -quantityDelta);
+        }
+        return product;
+    }
+
+    /**
+     * Same as {@link #adjustStock} for an outgoing movement, returning the lots
+     * the units were taken from (empty for products without lots).
+     */
+    @Transactional
+    public List<FefoPick> takeStock(Long productId, int units, String reason, CustomUserDetails actingUser) {
+        Product product = applyMovement(productId, -units, reason, actingUser);
+        return product.isBatchTracked() ? consumeFefo(product.getId(), units) : List.of();
+    }
+
+    /** "LOT|qty|date;LOT|qty|date" — compact enough to keep on the order line. */
+    public static String formatPicks(List<FefoPick> picks) {
+        if (picks == null || picks.isEmpty()) return null;
+        String text = picks.stream()
+                .map(p -> p.batchNumber() + "|" + p.quantity() + "|" + p.expirationDate())
+                .collect(java.util.stream.Collectors.joining(";"));
+        return text.length() > 255 ? text.substring(0, 255) : text;
+    }
+
+    private Product applyMovement(Long productId, Integer quantityDelta, String reason, CustomUserDetails actingUser) {
         Product product = findById(productId);
         // Atomic check-and-update in the database instead of read-modify-write in
         // memory: with several backend instances and several billers, two
@@ -119,6 +163,59 @@ public class ProductService {
         return product;
     }
 
+    /** Takes {@code units} out of the product's lots in FEFO order; untracked stock absorbs any rest. */
+    private List<FefoPick> consumeFefo(Long productId, int units) {
+        LocalDate today = today();
+        List<ProductBatch> lots = productBatchRepository.findAvailable(productId);
+        List<ProductBatch> ordered = new java.util.ArrayList<>(lots.stream()
+                .filter(b -> !b.getExpirationDate().isBefore(today)).toList());
+        ordered.addAll(lots.stream().filter(b -> b.getExpirationDate().isBefore(today)).toList());
+        int left = units;
+        List<FefoPick> picks = new java.util.ArrayList<>();
+        for (ProductBatch lot : ordered) {
+            if (left == 0) break;
+            int take = Math.min(left, lot.getQuantity());
+            if (take == 0) continue;
+            lot.setQuantity(lot.getQuantity() - take);
+            picks.add(new FefoPick(lot.getBatchNumber(), lot.getExpirationDate(), take));
+            left -= take;
+        }
+        productBatchRepository.saveAll(ordered);
+        return picks;
+    }
+
+    /** The lots an outgoing quantity would be taken from, without touching anything (picking hint). */
+    public List<FefoPick> fefoPlan(Long productId, int units) {
+        LocalDate today = today();
+        List<ProductBatch> lots = productBatchRepository.findAvailable(productId);
+        List<ProductBatch> ordered = new java.util.ArrayList<>(lots.stream()
+                .filter(b -> !b.getExpirationDate().isBefore(today)).toList());
+        List<FefoPick> plan = new java.util.ArrayList<>();
+        int left = units;
+        for (ProductBatch lot : ordered) {
+            if (left == 0) break;
+            int take = Math.min(left, lot.getQuantity());
+            plan.add(new FefoPick(lot.getBatchNumber(), lot.getExpirationDate(), take));
+            left -= take;
+        }
+        return plan;
+    }
+
+    public record FefoPick(String batchNumber, LocalDate expirationDate, int quantity) {
+    }
+
+    public List<Product> findByCode(String code) {
+        if (code == null || code.isBlank()) {
+            return List.of();
+        }
+        return productRepository.findByCode(code.trim());
+    }
+
+    /** Lots with units left that are expired or expire within {@code days}. */
+    public List<ProductBatch> expiring(int days) {
+        return productBatchRepository.findExpiringBy(today().plusDays(Math.max(days, 0)));
+    }
+
     public List<StockMovement> getStockMovements(Long productId) {
         findById(productId);
         return stockMovementRepository.findByProductIdOrderByCreatedAtDesc(productId);
@@ -129,29 +226,83 @@ public class ProductService {
         return productBatchRepository.findByProductIdOrderByExpirationDateAsc(productId);
     }
 
+    /** Enters a lot into the warehouse: the units go into stock and into the lot. */
     @Transactional
-    public ProductBatch addBatch(Long productId, ProductBatchRequest request) {
+    public ProductBatch addBatch(Long productId, ProductBatchRequest request, CustomUserDetails actingUser) {
+        return receiveLot(productId, request.batchNumber(), request.quantity(), request.expirationDate(),
+                "Ingreso lote " + request.batchNumber().trim(), actingUser);
+    }
+
+    /**
+     * Records {@code quantity} units of a lot (adding to the lot if it already
+     * exists) and raises the stock by the same amount.
+     */
+    @Transactional
+    public ProductBatch receiveLot(Long productId, String batchNumber, int quantity, LocalDate expirationDate,
+                                   String reason, CustomUserDetails actingUser) {
         Product product = findById(productId);
         if (!product.isBatchTracked()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "This product does not track batches/lots");
+            throw new ApiException(HttpStatus.BAD_REQUEST, product.getName() + " no maneja lotes");
         }
-        ProductBatch batch = ProductBatch.builder()
-                .product(product)
-                .batchNumber(request.batchNumber())
-                .quantity(request.quantity())
-                .expirationDate(request.expirationDate())
-                .build();
+        String number = batchNumber.trim();
+        ProductBatch batch = productBatchRepository.findByProductIdAndBatchNumber(productId, number)
+                .orElseGet(() -> ProductBatch.builder()
+                        .product(product)
+                        .batchNumber(number)
+                        .quantity(0)
+                        .receivedQuantity(0)
+                        .expirationDate(expirationDate)
+                        .build());
+        if (!batch.getExpirationDate().equals(expirationDate)) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "El lote " + number + " ya existe con otra fecha de vencimiento (" + batch.getExpirationDate() + ")");
+        }
+        batch.setQuantity(batch.getQuantity() + quantity);
+        batch.setReceivedQuantity(batch.getReceivedQuantity() + quantity);
+        if (quantity > 0) {
+            applyMovement(productId, quantity, reason, actingUser);
+        }
         return productBatchRepository.save(batch);
     }
 
+    /** Takes what is left of a lot out of stock (expired or damaged goods). */
     @Transactional
-    public void deleteBatch(Long productId, Long batchId) {
+    public ProductBatch writeOffBatch(Long productId, Long batchId, CustomUserDetails actingUser) {
+        ProductBatch batch = findBatch(productId, batchId);
+        int units = batch.getQuantity();
+        if (units <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El lote " + batch.getBatchNumber() + " ya no tiene unidades");
+        }
+        int stock = productRepository.findStockById(productId);
+        int out = Math.min(units, stock);
+        if (out > 0) {
+            String why = batch.getExpirationDate().isBefore(today()) ? "vencido" : "de baja";
+            applyMovement(productId, -out, "Baja lote " + batch.getBatchNumber() + " (" + why + ")", actingUser);
+        }
+        batch.setQuantity(0);
+        return productBatchRepository.save(batch);
+    }
+
+    private ProductBatch findBatch(Long productId, Long batchId) {
         ProductBatch batch = productBatchRepository.findById(batchId)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + batchId));
         if (!batch.getProduct().getId().equals(productId)) {
             throw new ResourceNotFoundException("Batch not found for this product: " + batchId);
         }
-        productBatchRepository.delete(batch);
+        return batch;
+    }
+
+    private static String normalizeBarcode(String barcode) {
+        return barcode == null || barcode.isBlank() ? null : barcode.trim();
+    }
+
+    private static LocalDate today() {
+        return LocalDate.now(ZoneId.of("America/Bogota"));
+    }
+
+    @Transactional
+    public void deleteBatch(Long productId, Long batchId) {
+        productBatchRepository.delete(findBatch(productId, batchId));
     }
 
     private Category findCategory(Long id) {

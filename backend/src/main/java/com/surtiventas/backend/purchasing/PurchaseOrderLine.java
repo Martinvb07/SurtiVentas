@@ -47,4 +47,11 @@ public class PurchaseOrderLine {
 
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal subtotal;
+
+    /** Lot recorded when the goods are entered into inventory (batch-tracked products). */
+    @Column(name = "batch_number", length = 60)
+    private String batchNumber;
+
+    @Column(name = "expiration_date")
+    private java.time.LocalDate expirationDate;
 }

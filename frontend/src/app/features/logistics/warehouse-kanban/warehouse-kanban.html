@@ -31,6 +31,12 @@
                       <span class="pick-qty numeric">{{ line.quantity }}×</span>
                       <span class="pick-name">{{ line.productName }}</span>
                       <span class="pick-sku">{{ line.productSku }}</span>
+                      @for (pick of fefo(order.id, line.productId); track pick.batchNumber) {
+                        <span class="pick-lot" [class.is-soon]="soon(pick.expirationDate)">
+                          <mat-icon>event_available</mat-icon>
+                          {{ pick.quantity }} del lote {{ pick.batchNumber }} · vence {{ pick.expirationDate | date: 'dd/MM/yy' }}
+                        </span>
+                      }
                     </li>
                   } @empty {
                     <li class="pick-empty">Sin líneas</li>
@@ -78,6 +84,12 @@
                       <span class="pick-qty numeric">{{ line.quantity }}×</span>
                       <span class="pick-name">{{ line.productName }}</span>
                       <span class="pick-sku">{{ line.productSku }}</span>
+                      @for (pick of fefo(order.id, line.productId); track pick.batchNumber) {
+                        <span class="pick-lot" [class.is-soon]="soon(pick.expirationDate)">
+                          <mat-icon>event_available</mat-icon>
+                          {{ pick.quantity }} del lote {{ pick.batchNumber }} · vence {{ pick.expirationDate | date: 'dd/MM/yy' }}
+                        </span>
+                      }
                     </li>
                   } @empty {
                     <li class="pick-empty">Sin líneas</li>

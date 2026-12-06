@@ -2,7 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { ScanDialog } from '../../../shared/ui/scan/scan-dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -26,6 +28,7 @@ export interface ProductFormData {
     MatSelectModule,
     MatCheckboxModule,
     MatButtonModule,
+    MatIconModule,
   ],
   templateUrl: './product-form.html',
   styleUrl: './product-form.scss',
@@ -34,6 +37,7 @@ export class ProductForm {
   private readonly fb = inject(FormBuilder);
   private readonly catalogService = inject(CatalogService);
   private readonly dialogRef = inject(MatDialogRef<ProductForm>);
+  private readonly dialog = inject(MatDialog);
   protected readonly data = inject<ProductFormData>(MAT_DIALOG_DATA);
 
   protected readonly units = signal<UnitOfMeasure[]>([]);
@@ -43,6 +47,7 @@ export class ProductForm {
 
   protected readonly form = this.fb.nonNullable.group({
     sku: [this.data.product?.sku ?? '', [Validators.required, Validators.maxLength(40)]],
+    barcode: [this.data.product?.barcode ?? '', [Validators.maxLength(64)]],
     name: [this.data.product?.name ?? '', [Validators.required, Validators.maxLength(150)]],
     description: [this.data.product?.description ?? ''],
     categoryId: [this.data.product?.category.id ?? null, Validators.required],
@@ -58,6 +63,16 @@ export class ProductForm {
     this.catalogService.getUnits().subscribe((units) => this.units.set(units));
   }
 
+  /** Reads the barcode from the camera (or a typed / USB-scanner code). */
+  protected scanBarcode(): void {
+    this.dialog
+      .open(ScanDialog, { width: '440px', maxWidth: '96vw', data: { title: 'Código del producto' } })
+      .afterClosed()
+      .subscribe((code?: string) => {
+        if (code) this.form.controls.barcode.setValue(code);
+      });
+  }
+
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -71,6 +86,7 @@ export class ProductForm {
     const request$ = this.isEdit()
       ? this.catalogService.updateProduct(this.data.product!.id, {
           name: value.name,
+          barcode: value.barcode.trim() || null,
           description: value.description || null,
           categoryId: value.categoryId!,
           unitOfMeasureId: value.unitOfMeasureId!,
@@ -81,6 +97,7 @@ export class ProductForm {
         })
       : this.catalogService.createProduct({
           sku: value.sku,
+          barcode: value.barcode.trim() || null,
           name: value.name,
           description: value.description || null,
           categoryId: value.categoryId!,

@@ -14,6 +14,7 @@ public record ReplenishmentItem(
         int stock,
         int minStock,
         int demand30,
+        int onOrder,
         int suggestedQty,
         BigDecimal unitCost,
         BigDecimal estimatedCost

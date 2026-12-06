@@ -1,5 +1,6 @@
 package com.surtiventas.backend.replenishment;
 
+import com.surtiventas.backend.purchasing.PurchaseOrderRepository;
 import com.surtiventas.backend.order.OrderRepository;
 import com.surtiventas.backend.product.Product;
 import com.surtiventas.backend.product.ProductRepository;
@@ -40,9 +41,11 @@ public class ReplenishmentService {
     private final ProductRepository productRepository;
     private final SupplierProductRepository supplierProductRepository;
     private final OrderRepository orderRepository;
+    private final PurchaseOrderRepository purchaseOrderRepository;
 
     public List<SupplierReplenishment> getSuggestions() {
         Map<Long, Integer> demand = demandByProduct();
+        Map<Long, Integer> onOrder = unitsOnOrder();
 
         Map<Long, List<ReplenishmentItem>> bySupplier = new LinkedHashMap<>();
         Map<Long, String> supplierNames = new HashMap<>();
@@ -50,7 +53,12 @@ public class ReplenishmentService {
 
         for (Product product : productRepository.findLowStock(Pageable.unpaged())) {
             int demand30 = demand.getOrDefault(product.getId(), 0);
-            int suggestedQty = suggestedQuantity(product, demand30);
+            int pending = onOrder.getOrDefault(product.getId(), 0);
+            int suggestedQty = suggestedQuantity(product, demand30) - pending;
+            if (suggestedQty <= 0) {
+                // What is already on its way covers it: no new purchase needed.
+                continue;
+            }
             SupplierProduct cheapest = cheapestSupplier(product.getId());
 
             BigDecimal unitCost = cheapest != null ? cheapest.getCost() : null;
@@ -59,7 +67,7 @@ public class ReplenishmentService {
 
             ReplenishmentItem item = new ReplenishmentItem(
                     product.getId(), product.getSku(), product.getName(),
-                    product.getStock(), product.getMinStock(), demand30, suggestedQty,
+                    product.getStock(), product.getMinStock(), demand30, pending, suggestedQty,
                     unitCost, estimatedCost);
 
             if (cheapest == null) {
@@ -92,6 +100,14 @@ public class ReplenishmentService {
     private SupplierProduct cheapestSupplier(Long productId) {
         List<SupplierProduct> suppliers = supplierProductRepository.findByProductIdOrderByCostAsc(productId);
         return suppliers.isEmpty() ? null : suppliers.get(0);
+    }
+
+    private Map<Long, Integer> unitsOnOrder() {
+        Map<Long, Integer> units = new HashMap<>();
+        for (Object[] row : purchaseOrderRepository.unitsOnOrderByProduct()) {
+            units.put(((Number) row[0]).longValue(), ((Number) row[1]).intValue());
+        }
+        return units;
     }
 
     private Map<Long, Integer> demandByProduct() {

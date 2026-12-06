@@ -78,6 +78,31 @@ public class NotificationService {
         messagingTemplate.convertAndSend("/topic/notifications." + Role.ADMINISTRADOR.name(), notification);
     }
 
+    /** Daily lot check: expired lots to write off and lots close to expiring to move first. */
+    public void onExpiringLots(int expired, int soon) {
+        String body = (expired > 0 ? expired + (expired == 1 ? " lote vencido" : " lotes vencidos") : "")
+                + (expired > 0 && soon > 0 ? " y " : "")
+                + (soon > 0 ? soon + (soon == 1 ? " lote vence" : " lotes vencen") + " en menos de 15 días" : "");
+        NotificationMessage notification = new NotificationMessage(
+                "LOTES_VENCIMIENTO", "Revisa vencimientos", body, null, null, Instant.now());
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.BODEGUERO.name(), notification);
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.ADMINISTRADOR.name(), notification);
+    }
+
+    /** Automatic purchasing left draft purchase orders to review and send. */
+    public void onDraftPurchaseOrders(int count, java.math.BigDecimal total) {
+        NotificationMessage notification = new NotificationMessage(
+                "OC_BORRADOR",
+                count == 1 ? "Orden de compra lista para revisar" : count + " órdenes de compra listas para revisar",
+                "Compras sugeridas por $" + String.format(java.util.Locale.US, "%,.0f", total).replace(',', '.')
+                        + " en borrador",
+                null,
+                null,
+                Instant.now());
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.ADMINISTRADOR.name(), notification);
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.FACTURADOR.name(), notification);
+    }
+
     /** A driver closed their cash for the day: the office must receive the money. */
     public void onCashClosed(Long closeId, String driverName, java.math.BigDecimal total) {
         NotificationMessage notification = new NotificationMessage(

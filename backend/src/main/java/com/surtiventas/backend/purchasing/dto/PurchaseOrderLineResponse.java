@@ -9,6 +9,9 @@ public record PurchaseOrderLineResponse(
         String productName,
         Integer quantity,
         BigDecimal unitCost,
-        BigDecimal subtotal
+        BigDecimal subtotal,
+        boolean batchTracked,
+        String batchNumber,
+        java.time.LocalDate expirationDate
 ) {
 }

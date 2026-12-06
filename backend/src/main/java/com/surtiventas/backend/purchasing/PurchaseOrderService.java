@@ -19,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import com.surtiventas.backend.common.exception.ApiException;
+import com.surtiventas.backend.purchasing.dto.PurchaseOrderTransitionRequest;
+import org.springframework.http.HttpStatus;
 import java.util.List;
 
 @Service
@@ -85,6 +88,12 @@ public class PurchaseOrderService {
 
     @Transactional
     public PurchaseOrder transition(Long id, PurchaseOrderStatus targetStatus, String note, CustomUserDetails actingUser) {
+        return transition(id, targetStatus, note, null, actingUser);
+    }
+
+    @Transactional
+    public PurchaseOrder transition(Long id, PurchaseOrderStatus targetStatus, String note,
+                                    List<PurchaseOrderTransitionRequest.LotEntry> lots, CustomUserDetails actingUser) {
         PurchaseOrder purchaseOrder = findById(id);
         User user = actingUser.getUser();
         Role role = user.getRole();
@@ -92,6 +101,9 @@ public class PurchaseOrderService {
         PurchaseOrderStatus currentStatus = purchaseOrder.getStatus();
         stateMachine.validate(currentStatus, targetStatus, role);
 
+        if (targetStatus == PurchaseOrderStatus.INGRESADA) {
+            assignLots(purchaseOrder, lots);
+        }
         purchaseOrder.setStatus(targetStatus);
         purchaseOrder = purchaseOrderRepository.save(purchaseOrder);
 
@@ -112,11 +124,39 @@ public class PurchaseOrderService {
      */
     private void enterGoodsIntoInventory(PurchaseOrder purchaseOrder, CustomUserDetails actingUser) {
         for (PurchaseOrderLine line : purchaseOrder.getLines()) {
+            if (line.getProduct().isBatchTracked()) {
+                productService.receiveLot(line.getProduct().getId(), line.getBatchNumber(), line.getQuantity(),
+                        line.getExpirationDate(),
+                        "Ingreso a inventario OC " + purchaseOrder.getOrderNumber() + " · lote " + line.getBatchNumber(),
+                        actingUser);
+                continue;
+            }
             productService.adjustStock(
                     line.getProduct().getId(),
                     line.getQuantity(),
                     "Ingreso a inventario OC " + purchaseOrder.getOrderNumber(),
                     actingUser);
+        }
+    }
+
+    /** Batch-tracked lines need their lot number and expiry before the goods go into stock. */
+    private void assignLots(PurchaseOrder purchaseOrder, List<PurchaseOrderTransitionRequest.LotEntry> lots) {
+        java.util.Map<Long, PurchaseOrderTransitionRequest.LotEntry> byLine = new java.util.HashMap<>();
+        if (lots != null) {
+            for (PurchaseOrderTransitionRequest.LotEntry lot : lots) {
+                if (lot != null && lot.lineId() != null) byLine.put(lot.lineId(), lot);
+            }
+        }
+        for (PurchaseOrderLine line : purchaseOrder.getLines()) {
+            if (!line.getProduct().isBatchTracked()) continue;
+            PurchaseOrderTransitionRequest.LotEntry lot = byLine.get(line.getId());
+            String number = lot != null && lot.batchNumber() != null ? lot.batchNumber().trim() : "";
+            if (number.isEmpty() || lot.expirationDate() == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Indica el lote y la fecha de vencimiento de " + line.getProduct().getName());
+            }
+            line.setBatchNumber(number);
+            line.setExpirationDate(lot.expirationDate());
         }
     }
 

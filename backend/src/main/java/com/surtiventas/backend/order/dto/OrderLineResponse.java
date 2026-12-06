@@ -11,6 +11,7 @@ public record OrderLineResponse(
         BigDecimal unitPrice,
         BigDecimal subtotal,
         BigDecimal listPrice,
-        String priceNote
+        String priceNote,
+        String pickedLots
 ) {
 }

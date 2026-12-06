@@ -1,5 +1,6 @@
 package com.surtiventas.backend.product;
 
+import com.surtiventas.backend.product.dto.ExpiringBatchResponse;
 import com.surtiventas.backend.product.dto.ProductBatchRequest;
 import com.surtiventas.backend.product.dto.ProductBatchResponse;
 import com.surtiventas.backend.product.dto.ProductCreateRequest;
@@ -104,9 +105,59 @@ public class ProductController {
     @PostMapping("/{id}/batches")
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'BODEGUERO')")
     public ResponseEntity<ProductBatchResponse> addBatch(@PathVariable Long id,
-                                                           @Valid @RequestBody ProductBatchRequest request) {
-        ProductBatch batch = productService.addBatch(id, request);
+                                                           @Valid @RequestBody ProductBatchRequest request,
+                                                           @AuthenticationPrincipal CustomUserDetails actingUser) {
+        ProductBatch batch = productService.addBatch(id, request, actingUser);
         return ResponseEntity.status(HttpStatus.CREATED).body(productMapper.toResponse(batch));
+    }
+
+    @PostMapping("/{id}/batches/{batchId}/write-off")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'BODEGUERO')")
+    public ResponseEntity<ProductBatchResponse> writeOffBatch(@PathVariable Long id, @PathVariable Long batchId,
+                                                                @AuthenticationPrincipal CustomUserDetails actingUser) {
+        return ResponseEntity.ok(productMapper.toResponse(productService.writeOffBatch(id, batchId, actingUser)));
+    }
+
+    /** Scanner lookup by barcode or SKU. */
+    @GetMapping("/lookup")
+    public ResponseEntity<List<ProductResponse>> lookup(@RequestParam String code) {
+        return ResponseEntity.ok(productService.findByCode(code).stream().map(productMapper::toResponse).toList());
+    }
+
+    /** Expired lots and lots expiring within {@code days}, with stock left. */
+    @GetMapping("/batches/expiring")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'BODEGUERO')")
+    public ResponseEntity<List<ExpiringBatchResponse>> expiring(@RequestParam(defaultValue = "60") int days) {
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("America/Bogota"));
+        return ResponseEntity.ok(productService.expiring(days).stream()
+                .map(b -> new ExpiringBatchResponse(
+                        b.getId(), b.getProduct().getId(), b.getProduct().getSku(), b.getProduct().getName(),
+                        b.getBatchNumber(), b.getQuantity(), b.getExpirationDate(),
+                        java.time.temporal.ChronoUnit.DAYS.between(today, b.getExpirationDate()),
+                        b.getProduct().getPrice().multiply(java.math.BigDecimal.valueOf(b.getQuantity()))))
+                .toList());
+    }
+
+    /** Which lots to pick a quantity from (FEFO), without moving stock. */
+    @GetMapping("/{id}/fefo")
+    public ResponseEntity<List<ProductService.FefoPick>> fefo(@PathVariable Long id, @RequestParam int quantity) {
+        return ResponseEntity.ok(productService.fefoPlan(id, quantity));
+    }
+
+    /** FEFO picking hints for several lines at once: productId -> lots to take from. */
+    @PostMapping("/fefo-plan")
+    public ResponseEntity<java.util.Map<Long, List<ProductService.FefoPick>>> fefoPlan(
+            @RequestBody List<FefoLine> lines) {
+        java.util.Map<Long, List<ProductService.FefoPick>> plan = new java.util.LinkedHashMap<>();
+        for (FefoLine line : lines) {
+            if (line.productId() == null || line.quantity() <= 0) continue;
+            List<ProductService.FefoPick> picks = productService.fefoPlan(line.productId(), line.quantity());
+            if (!picks.isEmpty()) plan.put(line.productId(), picks);
+        }
+        return ResponseEntity.ok(plan);
+    }
+
+    public record FefoLine(Long productId, int quantity) {
     }
 
     @DeleteMapping("/{id}/batches/{batchId}")

@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -11,9 +11,12 @@ import { Order, OrderLine, OrderStatus } from '../../orders/models/order.model';
 import { OrdersService } from '../../orders/orders.service';
 import { AssignDriverDialog } from '../assign-driver-dialog/assign-driver-dialog';
 
+import { daysUntil } from '../../catalog/lot-utils';
+import { FefoPick } from '../../catalog/models/product.model';
+
 @Component({
   selector: 'app-warehouse-kanban',
-  imports: [CurrencyPipe, MatButtonModule, MatIconModule],
+  imports: [CurrencyPipe, DatePipe, MatButtonModule, MatIconModule],
   templateUrl: './warehouse-kanban.html',
   styleUrl: './warehouse-kanban.scss',
 })
@@ -41,6 +44,8 @@ export class WarehouseKanban {
   private readonly linesByOrder = signal<Record<number, OrderLine[]>>({});
   private readonly expanded = signal<Record<number, boolean>>({});
   private readonly loadingLines = signal<Record<number, boolean>>({});
+  /** FEFO hint per order: which lots to pick each product from. */
+  private readonly fefoByOrder = signal<Record<number, Record<number, FefoPick[]>>>({});
 
   constructor() {
     this.refresh();
@@ -58,6 +63,14 @@ export class WarehouseKanban {
     return this.linesByOrder()[orderId] ?? [];
   }
 
+  protected fefo(orderId: number, productId: number): FefoPick[] {
+    return this.fefoByOrder()[orderId]?.[productId] ?? [];
+  }
+
+  protected soon(iso: string): boolean {
+    return daysUntil(iso) <= 30;
+  }
+
   protected toggleLines(order: Order): void {
     const willOpen = !this.expanded()[order.id];
     this.expanded.update((state) => ({ ...state, [order.id]: willOpen }));
@@ -68,6 +81,16 @@ export class WarehouseKanban {
         next: (full) => {
           this.linesByOrder.update((state) => ({ ...state, [order.id]: full.lines }));
           this.loadingLines.update((state) => ({ ...state, [order.id]: false }));
+          // Invoicing already took the units out FEFO and kept which lots on each line.
+          const plan: Record<number, FefoPick[]> = {};
+          for (const l of full.lines) {
+            if (!l.pickedLots) continue;
+            plan[l.productId] = l.pickedLots.split(';').map((part) => {
+              const [batchNumber, quantity, expirationDate] = part.split('|');
+              return { batchNumber, quantity: Number(quantity), expirationDate };
+            });
+          }
+          this.fefoByOrder.update((state) => ({ ...state, [order.id]: plan }));
         },
         error: () => this.loadingLines.update((state) => ({ ...state, [order.id]: false })),
       });

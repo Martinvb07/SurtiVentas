@@ -29,6 +29,7 @@ public interface PurchaseOrderMapper {
     @Mapping(target = "productId", source = "product.id")
     @Mapping(target = "productSku", source = "product.sku")
     @Mapping(target = "productName", source = "product.name")
+    @Mapping(target = "batchTracked", source = "product.batchTracked")
     PurchaseOrderLineResponse toResponse(PurchaseOrderLine line);
 
     @Mapping(target = "changedById", source = "changedBy.id")

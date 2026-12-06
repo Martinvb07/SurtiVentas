@@ -32,6 +32,11 @@ springdoc:
     path: /v3/api-docs
 
 app:
+  replenishment:
+    # Every morning (6:10 Bogotá) leave draft purchase orders for what is below
+    # its minimum stock. Off by default; the drafts still need a person to send them.
+    auto-draft: ${REPLENISHMENT_AUTO_DRAFT:false}
+    lead-days: ${REPLENISHMENT_LEAD_DAYS:3}
   jwt:
     secret: ${JWT_SECRET}
     access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}

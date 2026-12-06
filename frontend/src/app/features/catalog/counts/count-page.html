@@ -1,0 +1,152 @@
+<div class="wh-page">
+  <a class="wh-back" routerLink="/app/catalog/counts"><mat-icon>arrow_back</mat-icon>Conteos</a>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (count(); as c) {
+    <header class="wh-head">
+      <div>
+        <h1>{{ c.scope }} <span class="cf-status" [attr.data-s]="c.status">{{ c.status === 'EN_CURSO' ? 'En curso' : c.status === 'CERRADO' ? 'Cerrado' : 'Anulado' }}</span></h1>
+        <p class="subtitle">
+          {{ c.countNumber }} · empezó {{ c.createdByName }} el {{ c.createdAt | date: "d MMM 'a las' h:mm a" }}
+          @if (c.closedAt) {
+            · {{ c.status === 'CERRADO' ? 'cerró' : 'anuló' }} {{ c.closedByName }} el {{ c.closedAt | date: 'd MMM' }}
+          }
+          @if (c.note) {
+            · {{ c.note }}
+          }
+        </p>
+      </div>
+      @if (isOpen() && isAdmin()) {
+        <div class="sv-head-actions">
+          <button mat-stroked-button (click)="cancel()">Anular</button>
+          <button mat-flat-button class="new-button" (click)="close()" [disabled]="busy() || !c.countedLines">
+            <mat-icon>task_alt</mat-icon>
+            Cerrar y ajustar inventario
+          </button>
+        </div>
+      }
+    </header>
+
+    <div class="wh-kpis">
+      <div>
+        <mat-icon>fact_check</mat-icon>
+        <span>
+          <small>Avance</small>
+          <strong class="numeric">{{ c.countedLines }} / {{ c.totalLines }}</strong>
+          <div class="cf-progress"><div class="cf-progress__bar"><span [style.width.%]="pct()"></span></div></div>
+        </span>
+      </div>
+      @if (!c.blind) {
+        <div [class.is-bad]="(c.shortageUnits ?? 0) > 0">
+          <mat-icon>trending_down</mat-icon>
+          <span>
+            <small>Faltantes</small>
+            <strong class="numeric">{{ c.shortageValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+            <em>{{ c.shortageUnits }} und</em>
+          </span>
+        </div>
+        <div [class.is-good]="(c.surplusUnits ?? 0) > 0">
+          <mat-icon>trending_up</mat-icon>
+          <span>
+            <small>Sobrantes</small>
+            <strong class="numeric">{{ c.surplusValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+            <em>{{ c.surplusUnits }} und</em>
+          </span>
+        </div>
+        <div [class.is-warn]="(c.linesWithDifference ?? 0) > 0">
+          <mat-icon>rule</mat-icon>
+          <span>
+            <small>Con diferencia</small>
+            <strong class="numeric">{{ c.linesWithDifference }}</strong>
+            <em>productos</em>
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (c.blind) {
+      <div class="cf-blind">
+        <mat-icon>visibility_off</mat-icon>
+        Conteo a ciegas: cuenta lo que hay en el estante. Cada lectura del código suma; también puedes escribir la cantidad.
+      </div>
+    }
+
+    @if (isOpen()) {
+      <form class="cf-scanbar" (submit)="$event.preventDefault()">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Escanea o escribe el código</mat-label>
+          <mat-icon matPrefix>barcode_reader</mat-icon>
+          <input #scanInput matInput name="code" [(ngModel)]="code" autocomplete="off" (keydown.enter)="$event.preventDefault(); submitCode()" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cf-perread" matTooltip="Unidades que suma cada lectura (p. ej. 12 si escaneas una caja)">
+          <mat-label>× lectura</mat-label>
+          <input matInput type="number" min="1" name="perRead" [(ngModel)]="perRead" />
+        </mat-form-field>
+        <button mat-flat-button class="new-button" type="button" (click)="openCamera()">
+          <mat-icon>photo_camera</mat-icon>
+          Cámara
+        </button>
+      </form>
+    }
+
+    <div class="wh-toolbar">
+      <div class="wh-seg" role="tablist">
+        <button type="button" [class.is-active]="filter() === 'all'" (click)="filter.set('all')">Todos</button>
+        <button type="button" [class.is-active]="filter() === 'pending'" (click)="filter.set('pending')">Sin contar ({{ pending() }})</button>
+        @if (!c.blind) {
+          <button type="button" [class.is-active]="filter() === 'diff'" (click)="filter.set('diff')">Con diferencia ({{ c.linesWithDifference }})</button>
+        }
+      </div>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cf-search">
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput placeholder="Buscar producto" [ngModel]="search()" (ngModelChange)="search.set($event)" name="q" />
+      </mat-form-field>
+    </div>
+
+    <div class="wh-list">
+      @for (l of lines(); track l.productId) {
+        <div class="cf-line" [id]="'cf-line-' + l.productId" [class.cf-line--hit]="hit() === l.productId">
+          <div class="cf-line__product">
+            <strong>{{ l.productName }}</strong>
+            <small>{{ l.sku }}@if (l.barcode) { · {{ l.barcode }}}@if (l.categoryName) { · {{ l.categoryName }}}</small>
+          </div>
+          <div class="cf-stepper">
+            <button type="button" (click)="step(l, -1)" [disabled]="!isOpen() || !l.counted" aria-label="Menos"><mat-icon>remove</mat-icon></button>
+            <input
+              type="number"
+              min="0"
+              [value]="l.counted ?? ''"
+              placeholder="—"
+              [readOnly]="!isOpen()"
+              (change)="typed(l, $any($event.target).value)"
+              [attr.aria-label]="'Contado de ' + l.productName"
+            />
+            <button type="button" (click)="step(l, 1)" [disabled]="!isOpen()" aria-label="Más"><mat-icon>add</mat-icon></button>
+          </div>
+          <div class="cf-line__expected">
+            @if (l.expected != null) {
+              Sistema: <strong>{{ l.expected }}</strong>
+            }
+          </div>
+          <div class="cf-line__diff" [class.short]="(l.difference ?? 0) < 0" [class.surplus]="(l.difference ?? 0) > 0" [class.even]="l.difference === 0">
+            @if (l.difference != null && l.counted != null) {
+              @if (l.difference === 0) {
+                <mat-icon>check</mat-icon>
+              } @else {
+                {{ l.difference > 0 ? '+' : '' }}{{ l.difference }}
+                <small>{{ l.differenceValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</small>
+              }
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="ex-empty">
+          {{ filter() === 'pending' ? '¡Todo contado!' : filter() === 'diff' ? 'Sin diferencias: el sistema cuadra con el estante.' : 'Ningún producto coincide.' }}
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -14,6 +14,15 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     boolean existsBySku(String sku);
 
+    boolean existsByBarcode(String barcode);
+
+    boolean existsByBarcodeAndIdNot(String barcode, Long id);
+
+    /** Scanner lookup: the code read may be the package barcode or the internal SKU. */
+    @Query("select p from Product p join fetch p.category join fetch p.unitOfMeasure "
+            + "where p.barcode = :code or lower(p.sku) = lower(:code)")
+    List<Product> findByCode(@Param("code") String code);
+
     @Query("select p from Product p join fetch p.category join fetch p.unitOfMeasure where p.id = :id")
     Optional<Product> findWithAssociationsById(@Param("id") Long id);
 

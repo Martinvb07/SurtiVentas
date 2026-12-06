@@ -32,6 +32,10 @@ import { Observable, map } from 'rxjs';
 import { ExportMenu } from '../../../shared/export/export-menu';
 import { ExportRequest } from '../../../shared/export/export.service';
 
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ScanDialog } from '../../../shared/ui/scan/scan-dialog';
+import { LotsDialog } from '../lots-dialog/lots-dialog';
+
 @Component({
   selector: 'app-product-list',
   imports: [
@@ -50,6 +54,7 @@ import { ExportRequest } from '../../../shared/export/export.service';
     MatProgressBarModule,
     EmptyState,
     TableSkeleton,
+    MatTooltipModule,
   ],
   templateUrl: './product-list.html',
   styleUrl: './product-list.scss',
@@ -225,6 +230,31 @@ export class ProductList {
         this.snackBar.open('Stock ajustado', 'Cerrar', { duration: 3000 });
       }
     });
+  }
+
+  protected openLots(product: Product): void {
+    this.dialog
+      .open(LotsDialog, { width: '600px', maxWidth: '96vw', data: { product, canManage: this.canAdjustStock() } })
+      .afterClosed()
+      .subscribe((changed) => changed && this.refresh());
+  }
+
+  /** Camera / USB scanner: finds the product by its barcode (or SKU). */
+  protected scan(): void {
+    this.dialog
+      .open(ScanDialog, { width: '440px', maxWidth: '96vw', data: { title: 'Buscar producto' } })
+      .afterClosed()
+      .subscribe((code?: string) => {
+        if (!code) return;
+        this.categoryId.set(null);
+        this.lowStockOnly.set(false);
+        this.searchControl.setValue(code);
+        this.catalogService.lookup(code).subscribe((found) => {
+          if (!found.length) {
+            this.snackBar.open(`Ningún producto tiene el código ${code}`, 'Cerrar', { duration: 4000 });
+          }
+        });
+      });
   }
 
   protected deactivate(product: Product): void {

@@ -6,6 +6,7 @@ import java.time.Instant;
 public record ProductResponse(
         Long id,
         String sku,
+        String barcode,
         String name,
         String description,
         CategoryResponse category,

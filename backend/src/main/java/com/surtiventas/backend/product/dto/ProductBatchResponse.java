@@ -6,6 +6,7 @@ public record ProductBatchResponse(
         Long id,
         String batchNumber,
         Integer quantity,
+        Integer receivedQuantity,
         LocalDate expirationDate
 ) {
 }

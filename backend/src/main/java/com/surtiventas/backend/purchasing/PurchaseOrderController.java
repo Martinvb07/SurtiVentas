@@ -69,7 +69,8 @@ public class PurchaseOrderController {
     public ResponseEntity<PurchaseOrderResponse> transition(@PathVariable Long id,
                                                               @Valid @RequestBody PurchaseOrderTransitionRequest request,
                                                               @AuthenticationPrincipal CustomUserDetails actingUser) {
-        PurchaseOrder purchaseOrder = purchaseOrderService.transition(id, request.targetStatus(), request.note(), actingUser);
+        PurchaseOrder purchaseOrder = purchaseOrderService.transition(id, request.targetStatus(), request.note(),
+                request.lots(), actingUser);
         return ResponseEntity.ok(purchaseOrderMapper.toResponse(purchaseOrder));
     }
 }

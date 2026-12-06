@@ -11,6 +11,13 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
 
     boolean existsByOrderNumber(String orderNumber);
 
+    /** Units per product on purchase orders that have not reached stock yet (draft, sent or received). */
+    @Query("select l.product.id, sum(l.quantity) from PurchaseOrderLine l where l.purchaseOrder.status in "
+            + "(com.surtiventas.backend.purchasing.PurchaseOrderStatus.BORRADOR, "
+            + "com.surtiventas.backend.purchasing.PurchaseOrderStatus.ENVIADA, "
+            + "com.surtiventas.backend.purchasing.PurchaseOrderStatus.RECIBIDA) group by l.product.id")
+    java.util.List<Object[]> unitsOnOrderByProduct();
+
     long countByStatus(PurchaseOrderStatus status);
 
     // ---- Finance report (purchase expenses) ----

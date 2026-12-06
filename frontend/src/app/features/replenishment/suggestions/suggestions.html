@@ -1,7 +1,17 @@
 <div class="suggestions-page">
-  <div class="header">
-    <h1>Compras sugeridas</h1>
-    <p class="subtitle">Reabastecimiento automático de los productos en stock mínimo, agrupado por proveedor.</p>
+  <div class="header sg-head">
+    <div>
+      <h1>Compras sugeridas</h1>
+      <p class="subtitle">Reabastecimiento automático de los productos en stock mínimo, agrupado por proveedor. Lo que ya viene en camino no se vuelve a pedir.</p>
+    </div>
+    @if (withSupplier().length > 1) {
+      <div class="sv-head-actions">
+        <button mat-flat-button class="new-button" (click)="generateAll()" [disabled]="generating() !== null">
+          <mat-icon>auto_mode</mat-icon>
+          Generar todas ({{ withSupplier().length }})
+        </button>
+      </div>
+    }
   </div>
 
   @if (loading()) {
@@ -47,6 +57,7 @@
                 <th class="num">Stock</th>
                 <th class="num">Mín.</th>
                 <th class="num">Vendido 30d</th>
+                <th class="num">En camino</th>
                 <th class="num">Sugerido</th>
                 <th class="num">Costo unit.</th>
                 <th class="num">Subtotal</th>
@@ -62,6 +73,7 @@
                   <td class="num low">{{ item.stock }}</td>
                   <td class="num">{{ item.minStock }}</td>
                   <td class="num">{{ item.demand30 }}</td>
+                  <td class="num" [class.on-order]="item.onOrder > 0">{{ item.onOrder || '—' }}</td>
                   <td class="num">
                     @if (group.supplierId != null) {
                       <input type="number" min="1" class="qty-input" [(ngModel)]="item.suggestedQty" />
