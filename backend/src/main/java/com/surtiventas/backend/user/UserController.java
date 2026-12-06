@@ -31,6 +31,7 @@ public class UserController {
 
     private final UserService userService;
     private final UserMapper userMapper;
+    private final com.surtiventas.backend.auth.TwoFactorService twoFactor;
 
     /** All users when no role is given; active users of a role otherwise (e.g. drivers). */
     @GetMapping
@@ -54,6 +55,13 @@ public class UserController {
     @PostMapping("/{id}/reset-password")
     public ResponseEntity<Void> resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest request) {
         userService.resetPassword(id, request.password());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** For someone who lost their phone and their recovery codes. */
+    @PostMapping("/{id}/2fa/reset")
+    public ResponseEntity<Void> resetTwoFactor(@PathVariable Long id) {
+        twoFactor.disable(userService.findById(id));
         return ResponseEntity.noContent().build();
     }
 }

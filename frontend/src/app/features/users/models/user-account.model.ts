@@ -6,6 +6,7 @@ export interface UserAccount {
   fullName: string;
   role: Role;
   active: boolean;
+  twoFactorEnabled?: boolean;
 }
 
 export interface UserCreateRequest {

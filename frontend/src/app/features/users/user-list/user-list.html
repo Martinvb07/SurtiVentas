@@ -20,7 +20,12 @@
 
         <ng-container matColumnDef="email">
           <th mat-header-cell *matHeaderCellDef>Correo</th>
-          <td mat-cell *matCellDef="let u">{{ u.email }}</td>
+          <td mat-cell *matCellDef="let u">
+            {{ u.email }}
+            @if (u.twoFactorEnabled) {
+              <mat-icon class="tfa-badge" matTooltip="Verificación en dos pasos activa">verified_user</mat-icon>
+            }
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="role">
@@ -50,6 +55,12 @@
                 <mat-icon>key</mat-icon>
                 <span>Resetear contraseña</span>
               </button>
+              @if (u.twoFactorEnabled) {
+                <button mat-menu-item (click)="resetTwoFactor(u)">
+                  <mat-icon>phonelink_erase</mat-icon>
+                  <span>Quitar verificación en dos pasos</span>
+                </button>
+              }
               <button mat-menu-item (click)="toggleActive(u)">
                 <mat-icon>{{ u.active ? 'person_off' : 'person' }}</mat-icon>
                 <span>{{ u.active ? 'Desactivar' : 'Activar' }}</span>

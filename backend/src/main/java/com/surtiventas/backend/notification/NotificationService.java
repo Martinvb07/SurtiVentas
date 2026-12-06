@@ -110,6 +110,13 @@ public class NotificationService {
         messagingTemplate.convertAndSend("/topic/notifications." + Role.ADMINISTRADOR.name(), notification);
     }
 
+    /** The nightly database copy is missing or old. */
+    public void onBackupStale(String body) {
+        NotificationMessage notification = new NotificationMessage(
+                "BACKUP", "Copia de seguridad atrasada", body, null, null, Instant.now());
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.ADMINISTRADOR.name(), notification);
+    }
+
     /** A driver closed their cash for the day: the office must receive the money. */
     public void onCashClosed(Long closeId, String driverName, java.math.BigDecimal total) {
         NotificationMessage notification = new NotificationMessage(

@@ -32,6 +32,22 @@ springdoc:
     path: /v3/api-docs
 
 app:
+  # Address of the web app, for links in emails (password recovery).
+  public-url: ${APP_PUBLIC_URL:http://localhost:4200}
+  mail:
+    # SMTP for statements, the daily summary and password recovery. Leave
+    # MAIL_HOST empty to run without email (the app says so where it matters).
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:SurtiVentas <no-reply@surtiventas.co>}
+  audit:
+    retention-days: ${AUDIT_RETENTION_DAYS:730}
+  backups:
+    # Folder the backup container writes the nightly dumps to (shared volume).
+    dir: ${BACKUP_DIR_IN_APP:/backups}
+    max-age-hours: ${BACKUP_MAX_AGE_HOURS:36}
   replenishment:
     # Every morning (6:10 Bogotá) leave draft purchase orders for what is below
     # its minimum stock. Off by default; the drafts still need a person to send them.

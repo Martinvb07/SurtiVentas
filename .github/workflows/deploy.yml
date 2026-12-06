@@ -245,6 +245,12 @@ jobs:
             done
           }
 
+          # Copia de la base antes de migrar (Flyway corre al arrancar). En el
+          # primer deploy el servicio backup aún no existe y se salta.
+          if [ -n "$($DC ps -q backup 2>/dev/null)" ]; then
+            $DC exec -T backup /backup.sh once predeploy || echo "::warning::No se pudo sacar la copia previa al deploy"
+          fi
+
           levantar
 
           if ! verificar; then

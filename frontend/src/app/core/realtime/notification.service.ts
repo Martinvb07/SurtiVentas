@@ -1,5 +1,4 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { Client, IMessage } from '@stomp/stompjs';
 import { AuthService } from '../auth/auth.service';
@@ -29,6 +28,10 @@ export function notificationLook(type: string): { icon: string; tone: 'info' | '
       return { icon: 'local_shipping', tone: 'info' };
     case 'FACTURADO':
       return { icon: 'inventory', tone: 'info' };
+    case 'BACKUP':
+      return { icon: 'backup', tone: 'danger' };
+    case 'RESUMEN_DIA':
+      return { icon: 'insights', tone: 'info' };
     default:
       return { icon: 'shopping_cart', tone: 'info' };
   }
@@ -39,6 +42,8 @@ function targetRoute(n: AppNotification, role: Role | undefined): string {
   if (n.type.startsWith('STOCK_')) return '/app/catalog/products';
   if (n.type === 'POR_CONFIRMAR') return '/app/orders';
   if (n.type === 'CIERRE_CAJA') return '/app/logistics/cash-closes';
+  if (n.type === 'BACKUP') return '/app/system/backups';
+  if (n.type === 'RESUMEN_DIA') return '/app/reports/daily';
   switch (role) {
     case Role.BODEGUERO:
       return '/app/logistics/warehouse';
@@ -62,7 +67,7 @@ export class NotificationService {
   private readonly auth = inject(AuthService);
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly router = inject(Router);
-  private readonly snackBar = inject(MatSnackBar) as SvSnackBar;
+  private readonly snackBar = inject(SvSnackBar);
 
   private client?: Client;
 

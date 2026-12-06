@@ -30,72 +30,229 @@
   </aside>
 
   <main class="form-side">
-    <form class="login-card" [class.shake]="shake()" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <img class="card-logo" src="icons/logo-app.png" alt="SurtiVentas" />
+    @switch (mode()) {
+      @case ('login') {
+        <form class="login-card" [class.shake]="shake()" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <img class="card-logo" src="icons/logo-app.png" alt="SurtiVentas" />
 
-      <div class="hello">
-        <mat-icon class="hello__icon">{{ greeting.icon }}</mat-icon>
-        {{ greeting.text }}
-      </div>
-      <h1>Bienvenido de nuevo</h1>
-      <p class="subtitle">Ingresa con tu cuenta para continuar.</p>
+          <div class="hello">
+            <mat-icon class="hello__icon">{{ greeting.icon }}</mat-icon>
+            {{ greeting.text }}
+          </div>
+          <h1>Bienvenido de nuevo</h1>
+          <p class="subtitle">Ingresa con tu cuenta para continuar.</p>
 
+          <ng-container *ngTemplateOutlet="error" />
+
+          <mat-form-field>
+            <mat-label>Correo electrónico</mat-label>
+            <mat-icon matPrefix>alternate_email</mat-icon>
+            <input matInput type="email" formControlName="email" autocomplete="email" />
+            @if (form.controls.email.invalid && form.controls.email.touched) {
+              <mat-error>Ingresa un correo válido</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Contraseña</mat-label>
+            <mat-icon matPrefix>lock</mat-icon>
+            <input
+              matInput
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              (keyup)="checkCaps($event)"
+              (keydown)="checkCaps($event)"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              class="eye"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            >
+              @for (icon of [showPassword() ? 'visibility_off' : 'visibility']; track icon) {
+                <mat-icon class="eye-icon">{{ icon }}</mat-icon>
+              }
+            </button>
+            @if (form.controls.password.invalid && form.controls.password.touched) {
+              <mat-error>La contraseña es obligatoria</mat-error>
+            } @else if (capsLock()) {
+              <mat-hint class="caps"><mat-icon>keyboard_capslock</mat-icon> Mayúsculas activadas</mat-hint>
+            }
+          </mat-form-field>
+
+          <ng-container *ngTemplateOutlet="cta; context: { label: 'Ingresar', busy: 'Ingresando…' }" />
+
+          <button type="button" class="link-btn" (click)="go('forgot')">¿Olvidaste tu contraseña?</button>
+        </form>
+      }
+
+      @case ('code') {
+        <form class="login-card" [class.shake]="shake()" [formGroup]="codeForm" (ngSubmit)="submitCode()" novalidate>
+          <div class="step-icon"><mat-icon>{{ useRecovery() ? 'key' : 'phonelink_lock' }}</mat-icon></div>
+          <h1>Verificación en dos pasos</h1>
+          <p class="subtitle">
+            @if (useRecovery()) {
+              Escribe uno de tus códigos de respaldo. Cada código sirve una sola vez.
+            } @else {
+              Abre tu app de autenticación (Google Authenticator, Microsoft Authenticator…) y escribe el código de 6 dígitos.
+            }
+          </p>
+
+          <ng-container *ngTemplateOutlet="error" />
+
+          <mat-form-field>
+            <mat-label>{{ useRecovery() ? 'Código de respaldo' : 'Código' }}</mat-label>
+            <input
+              #codeInput
+              matInput
+              class="code-input"
+              [class.is-recovery]="useRecovery()"
+              formControlName="code"
+              [attr.inputmode]="useRecovery() ? 'text' : 'numeric'"
+              autocomplete="one-time-code"
+              [attr.maxlength]="useRecovery() ? 9 : 6"
+              [placeholder]="useRecovery() ? 'XXXX-XXXX' : '000000'"
+              (input)="codeTyped()"
+            />
+          </mat-form-field>
+
+          <ng-container *ngTemplateOutlet="cta; context: { label: 'Verificar', busy: 'Verificando…' }" />
+
+          <div class="link-row">
+            <button type="button" class="link-btn" (click)="toggleRecovery()">
+              {{ useRecovery() ? 'Usar el código de la app' : '¿No tienes el celular? Usa un código de respaldo' }}
+            </button>
+            <button type="button" class="link-btn muted" (click)="go('login')">Volver</button>
+          </div>
+        </form>
+      }
+
+      @case ('forgot') {
+        <form class="login-card" [class.shake]="shake()" [formGroup]="forgotForm" (ngSubmit)="submitForgot()" novalidate>
+          <div class="step-icon"><mat-icon>lock_reset</mat-icon></div>
+          <h1>Recuperar contraseña</h1>
+          <p class="subtitle">Escribe el correo de tu cuenta y te enviamos un enlace para crear una nueva.</p>
+
+          <ng-container *ngTemplateOutlet="error" />
+
+          <mat-form-field>
+            <mat-label>Correo electrónico</mat-label>
+            <mat-icon matPrefix>alternate_email</mat-icon>
+            <input matInput type="email" formControlName="email" autocomplete="email" />
+            @if (forgotForm.controls.email.invalid && forgotForm.controls.email.touched) {
+              <mat-error>Ingresa un correo válido</mat-error>
+            }
+          </mat-form-field>
+
+          <ng-container *ngTemplateOutlet="cta; context: { label: 'Enviar enlace', busy: 'Enviando…' }" />
+
+          <button type="button" class="link-btn muted" (click)="go('login')">
+            <mat-icon>arrow_back</mat-icon> Volver a ingresar
+          </button>
+        </form>
+      }
+
+      @case ('sent') {
+        <div class="login-card">
+          <div class="step-icon ok"><mat-icon>mark_email_read</mat-icon></div>
+          <h1>Revisa tu correo</h1>
+          @if (mailOff()) {
+            <p class="subtitle">
+              El envío de correos aún no está configurado en el servidor. Pídele al administrador que te restablezca la
+              contraseña desde Usuarios.
+            </p>
+          } @else {
+            <p class="subtitle">
+              Si <strong>{{ forgotForm.controls.email.value }}</strong> tiene una cuenta, te llegará un enlace en unos
+              minutos. Vence en 30 minutos. Revisa también la carpeta de spam.
+            </p>
+          }
+          <button mat-flat-button type="button" class="submit-button sv-cta" (click)="go('login')">
+            <span class="submit-label">Volver a ingresar</span>
+          </button>
+        </div>
+      }
+
+      @case ('reset') {
+        <form class="login-card" [class.shake]="shake()" [formGroup]="resetForm" (ngSubmit)="submitReset()" novalidate>
+          <div class="step-icon"><mat-icon>password</mat-icon></div>
+          <h1>Nueva contraseña</h1>
+          <p class="subtitle">Usa al menos 8 caracteres. Al cambiarla se cierran las sesiones abiertas en otros equipos.</p>
+
+          <ng-container *ngTemplateOutlet="error" />
+
+          <mat-form-field>
+            <mat-label>Nueva contraseña</mat-label>
+            <mat-icon matPrefix>lock</mat-icon>
+            <input
+              matInput
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+            />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              class="eye"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            >
+              @for (icon of [showPassword() ? 'visibility_off' : 'visibility']; track icon) {
+                <mat-icon class="eye-icon">{{ icon }}</mat-icon>
+              }
+            </button>
+            @if (resetForm.controls.password.invalid && resetForm.controls.password.touched) {
+              <mat-error>Mínimo 8 caracteres</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Repite la contraseña</mat-label>
+            <mat-icon matPrefix>lock</mat-icon>
+            <input matInput [type]="showPassword() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password" />
+          </mat-form-field>
+
+          <ng-container *ngTemplateOutlet="cta; context: { label: 'Guardar contraseña', busy: 'Guardando…' }" />
+
+          <button type="button" class="link-btn muted" (click)="go('forgot')">Pedir un enlace nuevo</button>
+        </form>
+      }
+
+      @case ('done') {
+        <div class="login-card">
+          <div class="step-icon ok"><mat-icon>task_alt</mat-icon></div>
+          <h1>Contraseña cambiada</h1>
+          <p class="subtitle">Ya puedes ingresar con tu nueva contraseña.</p>
+          <button mat-flat-button type="button" class="submit-button sv-cta" (click)="go('login')">
+            <span class="submit-label">Ingresar <mat-icon class="arrow">arrow_forward</mat-icon></span>
+          </button>
+        </div>
+      }
+    }
+
+    <ng-template #error>
       @if (errorMessage()) {
         <div class="error-banner" role="alert">
           <mat-icon>error</mat-icon>
           <span>{{ errorMessage() }}</span>
         </div>
       }
+    </ng-template>
 
-      <mat-form-field>
-        <mat-label>Correo electrónico</mat-label>
-        <mat-icon matPrefix>alternate_email</mat-icon>
-        <input matInput type="email" formControlName="email" autocomplete="email" />
-        @if (form.controls.email.invalid && form.controls.email.touched) {
-          <mat-error>Ingresa un correo válido</mat-error>
-        }
-      </mat-form-field>
 
-      <mat-form-field>
-        <mat-label>Contraseña</mat-label>
-        <mat-icon matPrefix>lock</mat-icon>
-        <input
-          matInput
-          [type]="showPassword() ? 'text' : 'password'"
-          formControlName="password"
-          autocomplete="current-password"
-          (keyup)="checkCaps($event)"
-          (keydown)="checkCaps($event)"
-        />
-        <button
-          mat-icon-button
-          matSuffix
-          type="button"
-          class="eye"
-          (click)="showPassword.set(!showPassword())"
-          [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-        >
-          @for (icon of [showPassword() ? 'visibility_off' : 'visibility']; track icon) {
-            <mat-icon class="eye-icon">{{ icon }}</mat-icon>
-          }
-        </button>
-        @if (form.controls.password.invalid && form.controls.password.touched) {
-          <mat-error>La contraseña es obligatoria</mat-error>
-        } @else if (capsLock()) {
-          <mat-hint class="caps"><mat-icon>keyboard_capslock</mat-icon> Mayúsculas activadas</mat-hint>
-        }
-      </mat-form-field>
-
+    <ng-template #cta let-label="label" let-busy="busy">
       <button mat-flat-button type="submit" class="submit-button sv-cta" [disabled]="loading()">
         @if (loading()) {
           <mat-spinner diameter="20" />
-          <span>Ingresando…</span>
+          <span>{{ busy }}</span>
         } @else {
-          <span class="submit-label">Ingresar <mat-icon class="arrow">arrow_forward</mat-icon></span>
+          <span class="submit-label">{{ label }} <mat-icon class="arrow">arrow_forward</mat-icon></span>
         }
       </button>
-
-      <p class="help">¿Olvidaste tu contraseña? Pídele al administrador que la restablezca.</p>
-    </form>
+    </ng-template>
   </main>
 </div>

@@ -28,7 +28,8 @@
             "inlineStyleLanguage": "scss",
             "allowedCommonJsDependencies": [
               "leaflet",
-              "@stomp/stompjs"
+              "@stomp/stompjs",
+              "qrcode-generator"
             ],
             "assets": [
               {

@@ -28,6 +28,9 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/auth/login",
             "/api/auth/refresh",
+            "/api/auth/2fa/verify",
+            "/api/auth/forgot-password",
+            "/api/auth/reset-password",
             // The STOMP handshake itself is permitted; the WebSocket is
             // authenticated at the STOMP CONNECT frame instead, because the
             // browser WebSocket API can't set an Authorization header on the

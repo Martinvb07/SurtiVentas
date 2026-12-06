@@ -24,4 +24,9 @@ export class UsersService {
   resetPassword(id: number, password: string): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/${id}/reset-password`, { password });
   }
+
+  /** For someone who lost their phone and their recovery codes. */
+  resetTwoFactor(id: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/2fa/reset`, {});
+  }
 }

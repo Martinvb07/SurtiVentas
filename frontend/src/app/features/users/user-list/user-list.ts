@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { UserAccount } from '../models/user-account.model';
@@ -16,7 +17,7 @@ import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 
 @Component({
   selector: 'app-user-list',
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatMenuModule, EmptyState, TableSkeleton, StatusChip],
+  imports: [MatTableModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, EmptyState, TableSkeleton, StatusChip],
   templateUrl: './user-list.html',
   styleUrl: './user-list.scss',
 })
@@ -67,6 +68,15 @@ export class UserList {
           this.snackBar.open('Contraseña actualizada', 'Cerrar', { duration: 3000 });
         }
       });
+  }
+
+  /** For someone who lost their phone and their recovery codes; they can turn it on again later. */
+  protected resetTwoFactor(user: UserAccount): void {
+    if (!confirm(`¿Quitar la verificación en dos pasos de ${user.fullName}? Podrá ingresar solo con su contraseña hasta que la active de nuevo.`)) return;
+    this.usersService.resetTwoFactor(user.id).subscribe(() => {
+      this.refresh();
+      this.snackBar.open('Verificación en dos pasos desactivada', 'Cerrar', { duration: 3000 });
+    });
   }
 
   protected toggleActive(user: UserAccount): void {

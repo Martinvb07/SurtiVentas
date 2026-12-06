@@ -206,6 +206,18 @@ export const NAV_SECTIONS: NavSection[] = [
         route: '/app/users',
         roles: [Role.ADMINISTRADOR],
       },
+      {
+        label: 'Auditoría',
+        icon: 'history',
+        route: '/app/system/audit',
+        roles: [Role.ADMINISTRADOR],
+      },
+      {
+        label: 'Copias de seguridad',
+        icon: 'backup',
+        route: '/app/system/backups',
+        roles: [Role.ADMINISTRADOR],
+      },
     ],
   },
   {

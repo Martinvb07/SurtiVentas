@@ -4,7 +4,13 @@ import { BehaviorSubject, catchError, filter, switchMap, take, throwError } from
 import { AuthService } from './auth.service';
 import { TokenStorageService } from './token-storage.service';
 
-const AUTH_FREE_PATHS = ['/auth/login', '/auth/refresh'];
+const AUTH_FREE_PATHS = [
+  '/auth/login',
+  '/auth/refresh',
+  '/auth/2fa/verify',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+];
 
 let isRefreshing = false;
 const refreshedToken$ = new BehaviorSubject<string | null>(null);

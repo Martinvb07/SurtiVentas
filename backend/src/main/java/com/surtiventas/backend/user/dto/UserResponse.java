@@ -7,6 +7,7 @@ public record UserResponse(
         String email,
         String fullName,
         Role role,
-        boolean active
+        boolean active,
+        boolean twoFactorEnabled
 ) {
 }

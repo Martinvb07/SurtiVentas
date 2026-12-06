@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConnectivityService } from '../../../core/offline/connectivity.service';
@@ -29,7 +29,7 @@ const PAGES: { section: string; leaf: NavLeaf }[] = NAV_SECTIONS.flatMap((sectio
 
 @Component({
   selector: 'app-topbar',
-  imports: [CurrencyPipe, DatePipe, MatIconModule, MatBadgeModule, MatButtonModule, MatMenuModule, MatTooltipModule],
+  imports: [CurrencyPipe, DatePipe, MatIconModule, MatBadgeModule, MatButtonModule, MatMenuModule, MatTooltipModule, RouterLink],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
 })
@@ -63,6 +63,7 @@ export class Topbar {
     ).sort((a, b) => b.leaf.route.length - a.leaf.route.length)[0];
     if (match) return { section: match.section, title: match.leaf.label, icon: match.leaf.icon };
     if (path.startsWith('/app/panel')) return { section: 'Gestión', title: 'Mi panel', icon: 'space_dashboard' };
+    if (path.startsWith('/app/account')) return { section: 'Mi cuenta', title: 'Seguridad', icon: 'shield_person' };
     return { section: 'SurtiVentas', title: 'Panel general', icon: 'space_dashboard' };
   });
 

@@ -66,7 +66,7 @@ export class Toast {
  * close button; any other action ("Deshacer", "Ver") is kept and still fires
  * `onAction()`.
  */
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class SvSnackBar extends MatSnackBar {
   override open(
     message: string,

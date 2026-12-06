@@ -1,7 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
-import { DateAdapter, provideNativeDateAdapter } from '@angular/material/core';
-import { SvDateAdapter } from './shared/ui/datepicker/sv-date-adapter';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -24,8 +22,6 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withInterceptors([authInterceptor])),
     provideAnimationsAsync(),
-    provideNativeDateAdapter(),
-    { provide: DateAdapter, useClass: SvDateAdapter },
     ...provideSurtiVentasUi(),
     // PWA: the pre-sale cart must survive offline. The service worker caches
     // the app shell so the app boots without a network, and it's registered

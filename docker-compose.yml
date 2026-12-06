@@ -25,6 +25,23 @@ x-backend: &backend
     BROKER_RELAY_PORT: "61613"
     BROKER_RELAY_LOGIN: ${RABBITMQ_USER}
     BROKER_RELAY_PASSCODE: ${RABBITMQ_PASS}
+    # Correo (estados de cuenta, resumen diario, recuperar contraseña).
+    MAIL_HOST: ${MAIL_HOST:-}
+    MAIL_PORT: ${MAIL_PORT:-587}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_FROM: ${MAIL_FROM:-SurtiVentas <no-reply@surtiventas.co>}
+    APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost}
+    REPLENISHMENT_AUTO_DRAFT: ${REPLENISHMENT_AUTO_DRAFT:-false}
+    REPLENISHMENT_LEAD_DAYS: ${REPLENISHMENT_LEAD_DAYS:-3}
+    DAILY_SUMMARY_ENABLED: ${DAILY_SUMMARY_ENABLED:-true}
+    DAILY_SUMMARY_EMAIL: ${DAILY_SUMMARY_EMAIL:-true}
+    AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-730}
+    BACKUP_MAX_AGE_HOURS: ${BACKUP_MAX_AGE_HOURS:-36}
+  # Las copias de seguridad que deja el servicio backup: la app las lista,
+  # las descarga y pide copias nuevas (archivo .now).
+  volumes:
+    - ${BACKUP_DIR:-/var/backups/surtiventas}:/backups
   depends_on:
     mysql:
       condition: service_healthy
@@ -108,6 +125,26 @@ services:
       backend1:
         condition: service_healthy
       backend2:
+        condition: service_healthy
+    networks:
+      - surtiventas-net
+
+  # Copia de seguridad diaria de MySQL (mysqldump + gzip) en la carpeta del
+  # host BACKUP_DIR; guarda BACKUP_KEEP_DAYS días. Restaurar: backup/restore.sh.
+  backup:
+    image: mysql:8.4
+    restart: unless-stopped
+    entrypoint: ["/backup.sh"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-/var/backups/surtiventas}:/backups
+    depends_on:
+      mysql:
         condition: service_healthy
     networks:
       - surtiventas-net

@@ -56,6 +56,18 @@ public class User {
     @Column(nullable = false)
     private boolean active;
 
+    /** Two-step verification with an authenticator app is on. */
+    @Column(name = "two_factor_enabled", nullable = false)
+    private boolean twoFactorEnabled;
+
+    /** Base32 TOTP secret; set (but not yet enabled) during setup. */
+    @Column(name = "two_factor_secret", length = 64)
+    private String twoFactorSecret;
+
+    /** SHA-256 hashes of the unused recovery codes, comma separated. */
+    @Column(name = "two_factor_recovery", length = 1000)
+    private String twoFactorRecovery;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

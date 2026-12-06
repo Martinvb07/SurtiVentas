@@ -31,12 +31,38 @@
   "dataGroups": [
     {
       "name": "api-catalog",
-      "urls": ["/api/products", "/api/customers", "/api/categories"],
+      "urls": [
+        "/api/products",
+        "/api/products/**",
+        "/api/customers",
+        "/api/customers/**",
+        "/api/categories",
+        "/api/categories/**"
+      ],
       "cacheConfig": {
         "strategy": "freshness",
-        "maxSize": 200,
+        "maxSize": 300,
         "maxAge": "3d",
         "timeout": "3s"
+      }
+    },
+    {
+      "name": "api-field",
+      "urls": [
+        "/api/deliveries/mine",
+        "/api/geo/deliveries",
+        "/api/orders",
+        "/api/collections/**",
+        "/api/analytics/inactive-customers",
+        "/api/analytics/ranking",
+        "/api/dashboard/**",
+        "/api/commissions/**"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 120,
+        "maxAge": "2d",
+        "timeout": "4s"
       }
     }
   ]

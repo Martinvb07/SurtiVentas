@@ -327,11 +327,55 @@ mat-form-field {
   }
 }
 
-.help {
-  margin: 18px 0 0;
-  font-size: 12.5px;
-  color: var(--sv-text-muted);
+.link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 16px auto 0;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sv-primary);
+  cursor: pointer;
+  border-radius: 6px;
+
+  &.muted { color: var(--sv-text-muted); font-weight: 500; }
+  &:hover { text-decoration: underline; }
+  mat-icon { width: 16px; height: 16px; font-size: 16px; }
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  .link-btn { margin: 14px 0 0; }
+}
+
+.step-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  color: var(--sv-primary);
+  background: var(--sv-amber-tint);
+
+  &.ok { color: #1e7a4c; background: rgba(46, 160, 98, 0.12); }
+  mat-icon { width: 28px; height: 28px; font-size: 28px; }
+}
+
+.code-input {
+  font-size: 26px;
+  letter-spacing: 0.45em;
   text-align: center;
+  font-variant-numeric: tabular-nums;
+
+  &.is-recovery { font-size: 20px; letter-spacing: 0.2em; text-transform: uppercase; }
 }
 
 // ---- Smaller screens -----------------------------------------------------------
