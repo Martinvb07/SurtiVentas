@@ -37,6 +37,12 @@ app:
     # its minimum stock. Off by default; the drafts still need a person to send them.
     auto-draft: ${REPLENISHMENT_AUTO_DRAFT:false}
     lead-days: ${REPLENISHMENT_LEAD_DAYS:3}
+  daily-summary:
+    # Every evening (19:40 Bogotá) the administrators get the day's summary
+    # in the app, and by email when mail is configured.
+    enabled: ${DAILY_SUMMARY_ENABLED:true}
+    email: ${DAILY_SUMMARY_EMAIL:true}
+    cron: ${DAILY_SUMMARY_CRON:0 40 19 * * *}
   jwt:
     secret: ${JWT_SECRET}
     access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}

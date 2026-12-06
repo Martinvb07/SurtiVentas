@@ -96,6 +96,7 @@ public class InvoiceService {
             List<ProductService.FefoPick> picks = productService.takeStock(line.getProduct().getId(), line.getQuantity(),
                     "Venta facturada — pedido " + order.getOrderNumber(), actingUser);
             line.setPickedLots(ProductService.formatPicks(picks));
+            line.setUnitCost(line.getProduct().getCost());
         }
 
         Invoice invoice = Invoice.builder()

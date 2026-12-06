@@ -1,30 +1,102 @@
 <div class="map-page">
   <header class="map-head">
     <div>
-      <h1>Mapa de entregas</h1>
-      <p class="subtitle">Tus pedidos asignados en ruta</p>
+      <h1>Ruta del día</h1>
+      <p class="subtitle">
+        {{ ordered().length }} {{ ordered().length === 1 ? 'parada' : 'paradas' }}
+        @if (ordered().length) {
+          · ≈ {{ km() | number: '1.0-1' }} km · ≈ {{ etaLabel() }}
+        }
+      </p>
     </div>
-    <span class="count">{{ deliveries().length }} entregas</span>
+    @if (isAdmin()) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="rt-driver">
+        <mat-label>Conductor</mat-label>
+        <mat-select [value]="driverId()" (selectionChange)="selectDriver($event.value)">
+          @for (d of drivers(); track d.id) {
+            <mat-option [value]="d.id">{{ d.fullName }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
   </header>
+
+  <div class="rt-bar">
+    <div class="wh-seg">
+      <button [class.is-active]="mode() === 'optimal'" (click)="setMode('optimal')">
+        <mat-icon>auto_awesome</mat-icon> Orden óptimo
+      </button>
+      <button [class.is-active]="mode() === 'manual'" (click)="setMode('manual')">
+        <mat-icon>swap_vert</mat-icon> Mi orden
+      </button>
+    </div>
+    <span class="rt-origin" [class.live]="!!here()">
+      <mat-icon>{{ here() ? 'my_location' : 'warehouse' }}</mat-icon>
+      {{ here() ? 'Desde donde estás' : 'Desde la bodega' }}
+      @if (!here()) {
+        <button mat-button (click)="locate()" [disabled]="locating()">Usar mi ubicación</button>
+      }
+    </span>
+    @if (saved() > 0.05 && mode() === 'optimal') {
+      <span class="rt-saved"><mat-icon>eco</mat-icon> Ahorras ≈ {{ saved() | number: '1.0-1' }} km</span>
+    }
+    <span class="rt-spacer"></span>
+    @for (url of legs(); track url; let i = $index) {
+      <a mat-flat-button class="rt-go" [href]="url" target="_blank" rel="noopener">
+        <mat-icon>navigation</mat-icon>
+        {{ legs().length > 1 ? 'Tramo ' + (i + 1) + ' en Google Maps' : 'Abrir ruta en Google Maps' }}
+      </a>
+    }
+  </div>
 
   <div class="map-layout">
     <div class="map-box">
-      <app-route-map [points]="points()" />
+      <app-route-map [points]="points()" [route]="true" [origin]="originPoint()" />
     </div>
 
     <div class="stops">
-      @for (d of deliveries(); track d.orderId) {
-        <div class="stop">
-          <mat-icon>local_shipping</mat-icon>
+      @for (d of ordered(); track d.orderId; let i = $index; let last = $last) {
+        <div class="stop rt-stop" [class.next]="i === 0">
+          <span class="rt-num">{{ i + 1 }}</span>
           <div class="stop-main">
             <div class="stop-title">{{ d.customerName }}</div>
-            <div class="stop-sub">{{ d.orderNumber }} · {{ d.address }}</div>
+            <div class="stop-sub">{{ d.address }}</div>
+            <div class="rt-meta">
+              <span>{{ d.orderNumber }}</span>
+              <span class="numeric">{{ d.totalAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+              <span>{{ legKm()[i] | number: '1.0-1' }} km</span>
+            </div>
+            <div class="rt-actions">
+              <a mat-stroked-button [href]="maps(d)" target="_blank" rel="noopener" matTooltip="Google Maps">
+                <mat-icon>map</mat-icon> Maps
+              </a>
+              <a mat-stroked-button [href]="waze(d)" target="_blank" rel="noopener" matTooltip="Waze">
+                <mat-icon>navigation</mat-icon> Waze
+              </a>
+              @if (d.phone) {
+                <a mat-icon-button [href]="'tel:' + d.phone" matTooltip="Llamar a la tienda" aria-label="Llamar">
+                  <mat-icon>call</mat-icon>
+                </a>
+              }
+              @if (mode() === 'manual') {
+                <span class="rt-move">
+                  <button mat-icon-button (click)="move(i, -1)" [disabled]="i === 0" aria-label="Subir">
+                    <mat-icon>arrow_upward</mat-icon>
+                  </button>
+                  <button mat-icon-button (click)="move(i, 1)" [disabled]="last" aria-label="Bajar">
+                    <mat-icon>arrow_downward</mat-icon>
+                  </button>
+                </span>
+              }
+            </div>
           </div>
-          <span class="stop-amount numeric">{{ d.totalAmount | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
         </div>
       } @empty {
         @if (!loading()) {
-          <div class="empty">No tienes entregas en ruta con ubicación.</div>
+          <div class="empty">
+            <mat-icon>local_shipping</mat-icon>
+            <span>No hay pedidos en ruta con ubicación.</span>
+          </div>
         }
       }
     </div>

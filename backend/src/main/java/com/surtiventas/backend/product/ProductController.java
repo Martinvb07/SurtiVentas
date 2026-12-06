@@ -45,15 +45,17 @@ public class ProductController {
             @RequestParam(required = false) Boolean active,
             @RequestParam(required = false) Boolean lowStock,
             @RequestParam(required = false) String search,
-            Pageable pageable) {
+            Pageable pageable,
+            @AuthenticationPrincipal CustomUserDetails actingUser) {
         Page<ProductResponse> page = productService.search(categoryId, active, lowStock, search, pageable)
-                .map(productMapper::toResponse);
+                .map(p -> view(p, actingUser));
         return ResponseEntity.ok(page);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductResponse> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(productMapper.toResponse(productService.findById(id)));
+    public ResponseEntity<ProductResponse> getById(@PathVariable Long id,
+                                                   @AuthenticationPrincipal CustomUserDetails actingUser) {
+        return ResponseEntity.ok(view(productService.findById(id), actingUser));
     }
 
     @PostMapping
@@ -83,7 +85,7 @@ public class ProductController {
                                                          @Valid @RequestBody StockMovementRequest request,
                                                          @AuthenticationPrincipal CustomUserDetails actingUser) {
         Product product = productService.adjustStock(id, request.quantityDelta(), request.reason(), actingUser);
-        return ResponseEntity.ok(productMapper.toResponse(product));
+        return ResponseEntity.ok(view(product, actingUser));
     }
 
     @GetMapping("/{id}/stock-movements")
@@ -120,8 +122,9 @@ public class ProductController {
 
     /** Scanner lookup by barcode or SKU. */
     @GetMapping("/lookup")
-    public ResponseEntity<List<ProductResponse>> lookup(@RequestParam String code) {
-        return ResponseEntity.ok(productService.findByCode(code).stream().map(productMapper::toResponse).toList());
+    public ResponseEntity<List<ProductResponse>> lookup(@RequestParam String code,
+                                                        @AuthenticationPrincipal CustomUserDetails actingUser) {
+        return ResponseEntity.ok(productService.findByCode(code).stream().map(p -> view(p, actingUser)).toList());
     }
 
     /** Expired lots and lots expiring within {@code days}, with stock left. */
@@ -165,5 +168,15 @@ public class ProductController {
     public ResponseEntity<Void> deleteBatch(@PathVariable Long id, @PathVariable Long batchId) {
         productService.deleteBatch(id, batchId);
         return ResponseEntity.noContent().build();
+    }
+
+    /** The purchase cost is the administrator's business: hidden from every other role. */
+    private ProductResponse view(Product product, CustomUserDetails actingUser) {
+        ProductResponse r = productMapper.toResponse(product);
+        boolean admin = actingUser != null && actingUser.getUser().getRole() == com.surtiventas.backend.user.Role.ADMINISTRADOR;
+        if (admin || r.cost() == null) return r;
+        return new ProductResponse(r.id(), r.sku(), r.barcode(), r.name(), r.description(), r.category(),
+                r.unitOfMeasure(), r.price(), null, r.stock(), r.minStock(), r.lowStock(), r.batchTracked(),
+                r.active(), r.createdAt(), r.updatedAt());
     }
 }

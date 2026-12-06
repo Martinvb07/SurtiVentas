@@ -63,6 +63,15 @@
         <mat-progress-bar mode="determinate" [value]="progress()" [color]="c.goalMet ? 'primary' : 'accent'" />
         @if (c.goalMet) {
           <div class="met-badge"><mat-icon>emoji_events</mat-icon> ¡Meta cumplida! Se aplicó el bono.</div>
+        } @else if (pace(); as p) {
+          <div class="pace">
+            <mat-icon>bolt</mat-icon>
+            <span>
+              Te faltan <strong>{{ p.missing | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>.
+              Vendiendo <strong>{{ p.perDay | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} por día</strong>
+              en los {{ p.days }} días hábiles que quedan, la cumples y ganas el bono.
+            </span>
+          </div>
         } @else {
           <div class="pending">Sigue así para alcanzar tu meta y desbloquear el bono.</div>
         }
@@ -76,4 +85,6 @@
   } @else if (!loading()) {
     <div class="no-goal">Sin datos para este mes.</div>
   }
+
+  <sv-seller-ranking [month]="month()" />
 </div>

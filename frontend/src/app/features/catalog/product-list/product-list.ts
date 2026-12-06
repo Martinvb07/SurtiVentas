@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -142,6 +143,10 @@ export class ProductList {
 
   constructor() {
     handleListQuery({ search: this.searchControl, create: () => this.canManageCatalog() && this.openCreateDialog() });
+    // Links like the daily summary's "stock bajo" open the list already filtered.
+    if (inject(ActivatedRoute).snapshot.queryParamMap.get('lowStock') === 'true') {
+      this.lowStockOnly.set(true);
+    }
 
     this.catalogService.getCategories().subscribe((categories) => this.categories.set(categories));
 

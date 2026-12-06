@@ -103,6 +103,13 @@ public class NotificationService {
         messagingTemplate.convertAndSend("/topic/notifications." + Role.FACTURADOR.name(), notification);
     }
 
+    /** End-of-day summary for the managers. */
+    public void onDailySummary(String title, String body) {
+        NotificationMessage notification = new NotificationMessage(
+                "RESUMEN_DIA", title, body, null, null, Instant.now());
+        messagingTemplate.convertAndSend("/topic/notifications." + Role.ADMINISTRADOR.name(), notification);
+    }
+
     /** A driver closed their cash for the day: the office must receive the money. */
     public void onCashClosed(Long closeId, String driverName, java.math.BigDecimal total) {
         NotificationMessage notification = new NotificationMessage(

@@ -61,6 +61,8 @@ public class GeoService {
                 c.getAddress(),
                 c.getLatitude().doubleValue(),
                 c.getLongitude().doubleValue(),
-                order.getTotalAmount());
+                order.getTotalAmount(),
+                c.getOwnerName(),
+                c.getPhone());
     }
 }

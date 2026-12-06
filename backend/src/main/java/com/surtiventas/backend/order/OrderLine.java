@@ -62,4 +62,8 @@ public class OrderLine {
      */
     @Column(name = "picked_lots", length = 255)
     private String pickedLots;
+
+    /** Unit cost when the line was invoiced, for margins. */
+    @Column(name = "unit_cost", precision = 14, scale = 2)
+    private BigDecimal unitCost;
 }

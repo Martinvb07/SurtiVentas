@@ -74,6 +74,12 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: [Role.ADMINISTRADOR, Role.VENDEDOR],
       },
       {
+        label: 'Tiendas inactivas',
+        icon: 'person_off',
+        route: '/app/reports/inactive',
+        roles: [Role.ADMINISTRADOR, Role.VENDEDOR],
+      },
+      {
         label: 'Mapa de tiendas',
         icon: 'map',
         route: '/app/logistics/route',
@@ -97,10 +103,16 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: [Role.CONDUCTOR],
       },
       {
-        label: 'Mapa de entregas',
-        icon: 'map',
+        label: 'Ruta del día',
+        icon: 'route',
         route: '/app/logistics/map',
         roles: [Role.CONDUCTOR],
+      },
+      {
+        label: 'Rutas de entrega',
+        icon: 'route',
+        route: '/app/logistics/map',
+        roles: [Role.ADMINISTRADOR],
       },
       {
         label: 'Mi caja',
@@ -136,6 +148,29 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: 'price_check',
         route: '/app/logistics/cash-closes',
         roles: [Role.ADMINISTRADOR, Role.FACTURADOR],
+      },
+    ],
+  },
+  {
+    label: 'Reportes',
+    entries: [
+      {
+        label: 'Resumen del día',
+        icon: 'today',
+        route: '/app/reports/daily',
+        roles: [Role.ADMINISTRADOR],
+      },
+      {
+        label: 'Comparativos',
+        icon: 'compare_arrows',
+        route: '/app/reports/comparison',
+        roles: [Role.ADMINISTRADOR],
+      },
+      {
+        label: 'Rentabilidad',
+        icon: 'savings',
+        route: '/app/reports/profitability',
+        roles: [Role.ADMINISTRADOR],
       },
     ],
   },

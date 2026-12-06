@@ -124,6 +124,7 @@ public class PurchaseOrderService {
      */
     private void enterGoodsIntoInventory(PurchaseOrder purchaseOrder, CustomUserDetails actingUser) {
         for (PurchaseOrderLine line : purchaseOrder.getLines()) {
+            productService.applyEntryCost(line.getProduct().getId(), line.getQuantity(), line.getUnitCost());
             if (line.getProduct().isBatchTracked()) {
                 productService.receiveLot(line.getProduct().getId(), line.getBatchNumber(), line.getQuantity(),
                         line.getExpirationDate(),

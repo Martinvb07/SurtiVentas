@@ -15,6 +15,7 @@ public record ProductUpdateRequest(
         @NotNull Long categoryId,
         @NotNull Long unitOfMeasureId,
         @NotNull @DecimalMin(value = "0.0", inclusive = true) BigDecimal price,
+        @DecimalMin(value = "0.0", inclusive = true) BigDecimal cost,
         @NotNull @Min(0) Integer minStock,
         boolean batchTracked,
         boolean active

@@ -1,3 +1,4 @@
+import { SellerRanking } from '../../reports/ranking/seller-ranking';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,7 +14,7 @@ import { TableSkeleton } from '../../../shared/ui/skeleton/table-skeleton';
 
 @Component({
   selector: 'app-commissions-admin',
-  imports: [CurrencyPipe, DecimalPipe, MatTableModule, MatButtonModule, MatIconModule, EmptyState, TableSkeleton],
+  imports: [CurrencyPipe, DecimalPipe, MatTableModule, MatButtonModule, MatIconModule, EmptyState, TableSkeleton, SellerRanking],
   templateUrl: './commissions-admin.html',
   styleUrl: './commissions-admin.scss',
 })

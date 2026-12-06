@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -58,6 +59,7 @@ public class ProductService {
                 .category(category)
                 .unitOfMeasure(unit)
                 .price(request.price())
+                .cost(request.cost())
                 .stock(request.initialStock())
                 .minStock(request.minStock())
                 .batchTracked(request.batchTracked())
@@ -82,6 +84,9 @@ public class ProductService {
         product.setCategory(category);
         product.setUnitOfMeasure(unit);
         product.setPrice(request.price());
+        if (request.cost() != null) {
+            product.setCost(request.cost());
+        }
         product.setMinStock(request.minStock());
         product.setBatchTracked(request.batchTracked());
         product.setActive(request.active());
@@ -313,5 +318,28 @@ public class ProductService {
     private UnitOfMeasure findUnit(Long id) {
         return unitOfMeasureRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Unit of measure not found: " + id));
+    }
+
+    /**
+     * Weighted average cost: what's on the shelf at its cost plus what comes in at
+     * the purchase cost. Called before the entry raises the stock.
+     */
+    @Transactional
+    public void applyEntryCost(Long productId, int quantityIn, BigDecimal unitCost) {
+        if (unitCost == null || unitCost.signum() < 0 || quantityIn <= 0) {
+            return;
+        }
+        Product product = findById(productId);
+        product.setCost(averageCost(product.getStock(), product.getCost(), quantityIn, unitCost));
+        productRepository.save(product);
+    }
+
+    static BigDecimal averageCost(Integer stock, BigDecimal cost, int quantityIn, BigDecimal unitCost) {
+        int onHand = stock == null ? 0 : Math.max(stock, 0);
+        if (cost == null || onHand == 0) {
+            return unitCost.setScale(2, java.math.RoundingMode.HALF_UP);
+        }
+        BigDecimal value = cost.multiply(BigDecimal.valueOf(onHand)).add(unitCost.multiply(BigDecimal.valueOf(quantityIn)));
+        return value.divide(BigDecimal.valueOf(onHand + quantityIn), 2, java.math.RoundingMode.HALF_UP);
     }
 }

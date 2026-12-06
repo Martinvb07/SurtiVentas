@@ -6,7 +6,7 @@ import { PricingService } from '../../pricing/pricing.service';
 import { Quote, QuoteLine } from '../../pricing/pricing.model';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -53,6 +53,7 @@ export class OrderForm {
   private readonly storage = inject(OfflineStorageService);
   private readonly dialogRef = inject(MatDialogRef<OrderForm, OrderFormResult>);
   private readonly pricing = inject(PricingService);
+  private readonly data = inject<{ customerId?: number } | null>(MAT_DIALOG_DATA, { optional: true });
 
   /** Server price of the cart (special prices, volume, combos); null offline. */
   protected readonly quote = signal<Quote | null>(null);
@@ -78,6 +79,9 @@ export class OrderForm {
     this.presaleCache.getProducts().subscribe((products) => this.products.set(products));
 
     this.restoreDraft();
+    if (this.data?.customerId) {
+      this.form.controls.customerId.setValue(this.data.customerId);
+    }
     // Persist the in-progress cart so it survives a reload or the app closing.
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.saveDraft());
 

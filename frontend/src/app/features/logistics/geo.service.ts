@@ -13,7 +13,8 @@ export class GeoService {
     return this.http.get<StorePoint[]>(`${this.baseUrl}/customers`);
   }
 
-  deliveries(): Observable<DeliveryPoint[]> {
-    return this.http.get<DeliveryPoint[]>(`${this.baseUrl}/deliveries`);
+  deliveries(driverId?: number): Observable<DeliveryPoint[]> {
+    const params: Record<string, number> = driverId != null ? { driverId } : {};
+    return this.http.get<DeliveryPoint[]>(`${this.baseUrl}/deliveries`, { params });
   }
 }

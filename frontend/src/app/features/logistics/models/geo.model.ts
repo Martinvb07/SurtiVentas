@@ -16,4 +16,6 @@ export interface DeliveryPoint {
   latitude: number;
   longitude: number;
   totalAmount: number;
+  ownerName?: string;
+  phone?: string;
 }

@@ -10,5 +10,7 @@ public record DeliveryPoint(
         String address,
         double latitude,
         double longitude,
-        BigDecimal totalAmount) {
+        BigDecimal totalAmount,
+        String ownerName,
+        String phone) {
 }

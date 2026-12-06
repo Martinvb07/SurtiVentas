@@ -121,7 +121,9 @@ export class OrderList {
   });
 
   constructor() {
-    handleListQuery({ create: () => this.canCreate() && this.openCreateDialog() });
+    handleListQuery({
+      create: (params) => this.canCreate() && this.openCreateDialog(Number(params.get('tienda')) || undefined),
+    });
 
     effect(() => {
       const params = { page: this.pageIndex(), size: this.pageSize(), status: this.status() };
@@ -186,8 +188,8 @@ export class OrderList {
     this.pageIndex.set(0);
   }
 
-  protected openCreateDialog(): void {
-    const ref = this.dialog.open(OrderForm, { width: '720px', maxWidth: '720px' });
+  protected openCreateDialog(customerId?: number): void {
+    const ref = this.dialog.open(OrderForm, { width: '720px', maxWidth: '720px', data: { customerId } });
     ref.afterClosed().subscribe((result: OrderFormResult | undefined) => {
       if (!result) {
         return;

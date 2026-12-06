@@ -12,6 +12,8 @@ public record ProductResponse(
         CategoryResponse category,
         UnitOfMeasureResponse unitOfMeasure,
         BigDecimal price,
+        /** Only sent to administrators. */
+        BigDecimal cost,
         Integer stock,
         Integer minStock,
         boolean lowStock,

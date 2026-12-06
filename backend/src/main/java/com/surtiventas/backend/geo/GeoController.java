@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -31,7 +32,10 @@ public class GeoController {
 
     @GetMapping("/deliveries")
     @PreAuthorize("hasAnyRole('CONDUCTOR', 'ADMINISTRADOR')")
-    public ResponseEntity<List<DeliveryPoint>> deliveries(@AuthenticationPrincipal CustomUserDetails driver) {
-        return ResponseEntity.ok(geoService.deliveries(driver.getId()));
+    public ResponseEntity<List<DeliveryPoint>> deliveries(@AuthenticationPrincipal CustomUserDetails user,
+                                                          @RequestParam(required = false) Long driverId) {
+        // The admin can look at any driver's route; a driver only at their own.
+        boolean admin = user.getUser().getRole() == com.surtiventas.backend.user.Role.ADMINISTRADOR;
+        return ResponseEntity.ok(geoService.deliveries(admin && driverId != null ? driverId : user.getId()));
     }
 }

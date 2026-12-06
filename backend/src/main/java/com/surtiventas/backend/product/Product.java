@@ -57,6 +57,10 @@ public class Product {
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal price;
 
+    /** Weighted average unit cost; updated on every goods entry with a known cost. */
+    @Column(precision = 14, scale = 2)
+    private BigDecimal cost;
+
     @Column(nullable = false)
     @Builder.Default
     private Integer stock = 0;
